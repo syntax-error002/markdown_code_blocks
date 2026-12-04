@@ -1,3 +1,7 @@
+## 0.1.1
+
+- Updated `README.md` with badges, light/dark preview table, and direct raw GitHub URLs so demo, setup-workflow, and theme-gallery GIFs render directly on `pub.dev`.
+
 ## 0.1.0
 
 - Initial release of `markdown_code_blocks`.

@@ -2,7 +2,7 @@ name: markdown_code_blocks
 description: >-
   Drop-in syntax-highlighted fenced code blocks for flutter_markdown_plus with
   themes, copy button, line numbers, and a standalone HighlightedCode widget.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/syntax-error002/markdown_code_blocks
 issue_tracker: https://github.com/syntax-error002/markdown_code_blocks/issues
 topics:

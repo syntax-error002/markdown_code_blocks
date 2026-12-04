@@ -1,10 +1,15 @@
 # markdown_code_blocks
 
+[![pub package](https://img.shields.io/pub/v/markdown_code_blocks.svg)](https://pub.dev/packages/markdown_code_blocks)
+[![CI](https://github.com/syntax-error002/markdown_code_blocks/actions/workflows/ci.yaml/badge.svg)](https://github.com/syntax-error002/markdown_code_blocks/actions/workflows/ci.yaml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/syntax-error002/markdown_code_blocks/blob/main/LICENSE)
+[![Platform](https://img.shields.io/badge/platform-flutter%20%7C%20web%20%7C%20wasm-02569B.svg)](https://pub.dev/packages/markdown_code_blocks)
+
 Drop-in syntax-highlighted fenced code blocks for [`flutter_markdown_plus`](https://pub.dev/packages/flutter_markdown_plus) — with light/dark themes, copy feedback, optional line numbers, horizontal scroll or wrap, and a standalone `HighlightedCode` widget.
 
-![markdown_code_blocks interactive demo](screenshots/demo.gif)
+![markdown_code_blocks interactive demo](https://raw.githubusercontent.com/syntax-error002/markdown_code_blocks/main/screenshots/demo.gif)
 
-**[Try the Interactive Web Demo](https://syntax-error002.github.io/markdown_code_blocks/)**
+**[Try the Interactive Web Demo](https://syntax-error002.github.io/markdown_code_blocks/)** | **[GitHub Repository](https://github.com/syntax-error002/markdown_code_blocks)** | **[Issue Tracker](https://github.com/syntax-error002/markdown_code_blocks/issues)**
 
 ---
 
@@ -27,7 +32,7 @@ Instead of replacing your entire Markdown renderer or maintaining a fragile DIY 
 
 ## Setup & Workflow
 
-![Setup and workflow in 4 steps](screenshots/setup_workflow.gif)
+![Setup and workflow in 4 steps](https://raw.githubusercontent.com/syntax-error002/markdown_code_blocks/main/screenshots/setup_workflow.gif)
 
 ### 1. Install
 
@@ -38,7 +43,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_markdown_plus: ^1.0.12
-  markdown_code_blocks: ^0.1.0
+  markdown_code_blocks: ^0.1.1
 ```
 
 ```bash
@@ -206,7 +211,11 @@ const config = CodeBlockConfig(theme: oceanTheme);
 
 Pass a theme constant from `CodeBlockThemes`, look it up by name with `CodeBlockThemes.byName('monokai')`, or leave `theme: null` to follow `Theme.of(context).brightness` automatically.
 
-![Theme gallery cycling across all 8 built-in themes](screenshots/theme_gallery.gif)
+![Theme gallery cycling across all 8 built-in themes](https://raw.githubusercontent.com/syntax-error002/markdown_code_blocks/main/screenshots/theme_gallery.gif)
+
+| Light (`CodeBlockThemes.github`) | Dark (`CodeBlockThemes.githubDark`) |
+|---|---|
+| ![GitHub Light Theme](https://raw.githubusercontent.com/syntax-error002/markdown_code_blocks/main/screenshots/github_light.png) | ![GitHub Dark Theme](https://raw.githubusercontent.com/syntax-error002/markdown_code_blocks/main/screenshots/github_dark.png) |
 
 | Theme Name | Constant | Mode |
 |---|---|---|
