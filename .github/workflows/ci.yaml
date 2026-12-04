@@ -66,6 +66,8 @@ jobs:
         run: |
           if ! OUT=$(dart pub publish --dry-run 2>&1); then
             echo "$OUT"
+            echo "::error::GIT_STATUS: $(git status --porcelain | tr '\n' '|')"
+            echo "::error::GIT_DIFF: $(git diff | tr '\n' ' ' | head -c 800)"
             echo "$OUT" | tail -n 15 | while IFS= read -r line; do
               [ -n "$line" ] && echo "::error::PUBLISH: $line"
             done
