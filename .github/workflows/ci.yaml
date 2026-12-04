@@ -62,6 +62,17 @@ jobs:
           name: coverage-lcov
           path: coverage/lcov.info
 
+      - name: Dry-run publish
+        run: |
+          if ! OUT=$(dart pub publish --dry-run 2>&1); then
+            echo "$OUT"
+            echo "$OUT" | tail -n 15 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error::PUBLISH: $line"
+            done
+            exit 1
+          fi
+          echo "$OUT"
+
       - name: Run pana score check
         run: |
           sudo apt-get update -qq
@@ -84,14 +95,3 @@ jobs:
             exit 1
           fi
           python3 -c "import json; d=json.load(open('/tmp/pana.json')); r=d.get('result') or {}; print(f'Pana score: {r.get(\"grantedPoints\")}/{r.get(\"maxPoints\")}')"
-
-      - name: Dry-run publish
-        run: |
-          if ! OUT=$(dart pub publish --dry-run 2>&1); then
-            echo "$OUT"
-            echo "$OUT" | tail -n 15 | while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error::PUBLISH: $line"
-            done
-            exit 1
-          fi
-          echo "$OUT"
