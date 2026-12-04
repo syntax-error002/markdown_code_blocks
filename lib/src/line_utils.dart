@@ -57,8 +57,9 @@ List<TextSpan> splitTextSpanByLines(TextSpan root) {
   final lines = <List<TextSpan>>[<TextSpan>[]];
 
   void visit(TextSpan node, TextStyle? inheritedStyle) {
-    final effectiveStyle =
-        inheritedStyle != null ? inheritedStyle.merge(node.style) : node.style;
+    final effectiveStyle = inheritedStyle != null
+        ? inheritedStyle.merge(node.style)
+        : node.style;
 
     final text = node.text;
     if (text != null && text.isNotEmpty) {
@@ -86,15 +87,17 @@ List<TextSpan> splitTextSpanByLines(TextSpan root) {
 
   visit(root, null);
 
-  return lines.map((lineSpans) {
-    if (lineSpans.isEmpty) {
-      return TextSpan(text: '', style: root.style);
-    }
-    if (lineSpans.length == 1) {
-      return lineSpans.first;
-    }
-    return TextSpan(children: lineSpans, style: root.style);
-  }).toList(growable: false);
+  return lines
+      .map((lineSpans) {
+        if (lineSpans.isEmpty) {
+          return TextSpan(text: '', style: root.style);
+        }
+        if (lineSpans.length == 1) {
+          return lineSpans.first;
+        }
+        return TextSpan(children: lineSpans, style: root.style);
+      })
+      .toList(growable: false);
 }
 
 /// Groups a list of per-line [TextSpan]s into chunks of [linesPerChunk] lines,

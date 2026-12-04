@@ -91,8 +91,9 @@ class _ExampleAppState extends State<ExampleApp> {
               title: const Text('markdown_code_blocks'),
               actions: <Widget>[
                 IconButton(
-                  tooltip:
-                      isDark ? 'Switch to light mode' : 'Switch to dark mode',
+                  tooltip: isDark
+                      ? 'Switch to light mode'
+                      : 'Switch to dark mode',
                   onPressed: () {
                     setState(() {
                       _themeMode = isDark ? ThemeMode.light : ThemeMode.dark;
@@ -185,10 +186,7 @@ class _ControlsBar extends StatelessWidget {
         child: Text('Auto (Brightness)'),
       ),
       for (final name in CodeBlockThemes.builtIn.keys)
-        DropdownMenuItem<String?>(
-          value: name,
-          child: Text(name),
-        ),
+        DropdownMenuItem<String?>(value: name, child: Text(name)),
       const DropdownMenuItem<String?>(
         value: 'custom-ocean',
         child: Text('custom-ocean (Map)'),
@@ -243,7 +241,7 @@ class _MarkdownDemoView extends StatelessWidget {
     return Markdown(
       key: ValueKey<CodeBlockConfig>(config),
       data: _sampleMarkdown,
-      styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+      styleSheet: MarkdownStyleSheet(
         codeblockDecoration: const BoxDecoration(),
       ),
       builders: MarkdownCodeBlocks.builders(config),

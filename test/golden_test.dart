@@ -30,10 +30,7 @@ Widget _goldenHarness({
             child: HighlightedCode(
               code: _sampleSnippet,
               language: 'dart',
-              config: CodeBlockConfig(
-                showLineNumbers: true,
-                theme: theme,
-              ),
+              config: CodeBlockConfig(showLineNumbers: true, theme: theme),
             ),
           ),
         ),

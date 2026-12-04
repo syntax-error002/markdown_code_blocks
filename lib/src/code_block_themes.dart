@@ -49,15 +49,15 @@ abstract final class CodeBlockThemes {
   /// All built-in themes keyed by their canonical kebab-case name.
   static const Map<String, Map<String, TextStyle>> builtIn =
       <String, Map<String, TextStyle>>{
-    'github': github,
-    'github-dark': githubDark,
-    'atom-one-dark': atomOneDark,
-    'atom-one-light': atomOneLight,
-    'monokai': monokai,
-    'vs2015': vs2015,
-    'tokyo-night-dark': tokyoNightDark,
-    'tokyo-night-light': tokyoNightLight,
-  };
+        'github': github,
+        'github-dark': githubDark,
+        'atom-one-dark': atomOneDark,
+        'atom-one-light': atomOneLight,
+        'monokai': monokai,
+        'vs2015': vs2015,
+        'tokyo-night-dark': tokyoNightDark,
+        'tokyo-night-light': tokyoNightLight,
+      };
 
   /// Returns a built-in theme by [name] (case-insensitive), or `null` if not
   /// found.

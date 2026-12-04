@@ -60,11 +60,7 @@ class _CodeBlockElementBuilder extends MarkdownElementBuilder {
     final cleanCode = stripTrailingParserNewline(rawCode);
     final language = _extractLanguage(codeElement ?? element);
 
-    return HighlightedCode(
-      code: cleanCode,
-      language: language,
-      config: config,
-    );
+    return HighlightedCode(code: cleanCode, language: language, config: config);
   }
 
   md.Element? _findCodeElement(md.Element preElement) {

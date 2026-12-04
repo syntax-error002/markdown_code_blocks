@@ -289,7 +289,8 @@ class _FastTextSpanRenderer implements HighlightRenderer {
       // 'title.class_.inherited__') and fall back up dot-separated scopes.
       var candidate = scope;
       while (resolved == null) {
-        resolved = _theme[candidate] ??
+        resolved =
+            _theme[candidate] ??
             _theme['${candidate}_'] ??
             _theme['${candidate.replaceAll('.', '_.')}_'] ??
             _theme['${candidate.replaceAll('.', '_.')}__'];

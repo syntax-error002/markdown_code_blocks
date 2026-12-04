@@ -54,12 +54,7 @@ class HighlightedCode extends StatefulWidget {
 class _HighlightedCodeState extends State<HighlightedCode> {
   static const TextStyle _defaultCodeStyle = TextStyle(
     fontFamily: 'monospace',
-    fontFamilyFallback: <String>[
-      'Consolas',
-      'Menlo',
-      'Monaco',
-      'Courier New',
-    ],
+    fontFamilyFallback: <String>['Consolas', 'Menlo', 'Monaco', 'Courier New'],
     fontSize: 13.5,
     height: 1.5,
   );
@@ -116,18 +111,21 @@ class _HighlightedCodeState extends State<HighlightedCode> {
       brightness: brightness,
     );
     final rootStyle = theme['root'];
-    final backgroundColor = rootStyle?.backgroundColor ??
+    final backgroundColor =
+        rootStyle?.backgroundColor ??
         (brightness == Brightness.dark
             ? const Color(0xFF0D1117)
             : const Color(0xFFF6F8FA));
     final isDarkBg = CodeBlockThemes.isDarkBackground(backgroundColor);
-    final foregroundColor = rootStyle?.color ??
+    final foregroundColor =
+        rootStyle?.color ??
         (isDarkBg ? const Color(0xFFE6EDF3) : const Color(0xFF24292E));
     final baseStyle = _defaultCodeStyle
         .copyWith(color: foregroundColor)
         .merge(widget.config.textStyle);
 
-    final inputsChanged = _lastCode != widget.code ||
+    final inputsChanged =
+        _lastCode != widget.code ||
         _lastLanguage != widget.language ||
         _lastAllLanguages != widget.config.allLanguages ||
         !identical(_lastTheme, theme) ||
@@ -208,18 +206,21 @@ class _HighlightedCodeState extends State<HighlightedCode> {
     final foregroundColor = _foregroundColor;
     final isDarkBg = CodeBlockThemes.isDarkBackground(backgroundColor);
 
-    final borderColor =
-        foregroundColor.withValues(alpha: isDarkBg ? 0.16 : 0.12);
-    final headerBgColor =
-        foregroundColor.withValues(alpha: isDarkBg ? 0.05 : 0.04);
+    final borderColor = foregroundColor.withValues(
+      alpha: isDarkBg ? 0.16 : 0.12,
+    );
+    final headerBgColor = foregroundColor.withValues(
+      alpha: isDarkBg ? 0.05 : 0.04,
+    );
     final mutedColor = foregroundColor.withValues(alpha: 0.65);
-    final successColor =
-        isDarkBg ? const Color(0xFF3FB950) : const Color(0xFF1A7F37);
+    final successColor = isDarkBg
+        ? const Color(0xFF3FB950)
+        : const Color(0xFF1A7F37);
 
     final displayLang = _displayLanguage;
     final showDefaultHeader =
         (widget.config.showLanguageLabel && displayLang != null) ||
-            widget.config.showCopyButton;
+        widget.config.showCopyButton;
 
     Widget? header;
     if (widget.config.headerBuilder != null) {
@@ -246,8 +247,9 @@ class _HighlightedCodeState extends State<HighlightedCode> {
       );
     }
 
-    final resolvedPadding =
-        widget.config.padding.resolve(Directionality.of(context));
+    final resolvedPadding = widget.config.padding.resolve(
+      Directionality.of(context),
+    );
     final strutStyle = StrutStyle.fromTextStyle(
       _resolvedBaseStyle,
       forceStrutHeight: true,
@@ -260,8 +262,9 @@ class _HighlightedCodeState extends State<HighlightedCode> {
       gutterBorderColor: borderColor,
     );
 
-    final semanticsLabel =
-        displayLang != null ? 'Code block in $displayLang' : 'Code block';
+    final semanticsLabel = displayLang != null
+        ? 'Code block in $displayLang'
+        : 'Code block';
 
     return Semantics(
       explicitChildNodes: true,
@@ -355,11 +358,7 @@ class _HighlightedCodeState extends State<HighlightedCode> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           for (final chunk in _chunkedSpans!)
-            Text.rich(
-              chunk,
-              softWrap: false,
-              strutStyle: strutStyle,
-            ),
+            Text.rich(chunk, softWrap: false, strutStyle: strutStyle),
         ],
       );
     } else {
@@ -463,8 +462,9 @@ class _CodeBlockHeader extends StatelessWidget {
     final trailing = showCopyButton
         ? Semantics(
             button: true,
-            label:
-                copied ? 'Copied code to clipboard' : 'Copy code to clipboard',
+            label: copied
+                ? 'Copied code to clipboard'
+                : 'Copy code to clipboard',
             child: Tooltip(
               message: copied ? 'Copied' : 'Copy code',
               child: Material(
@@ -593,11 +593,9 @@ class _RenderTwoSlotRow extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _TwoSlotRowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _TwoSlotRowParentData> {
-  _RenderTwoSlotRow({
-    required bool pinTrailing,
-    required bool centerVertically,
-  })  : _pinTrailing = pinTrailing,
-        _centerVertically = centerVertically;
+  _RenderTwoSlotRow({required bool pinTrailing, required bool centerVertically})
+    : _pinTrailing = pinTrailing,
+      _centerVertically = centerVertically;
 
   bool _pinTrailing;
   bool get pinTrailing => _pinTrailing;
@@ -642,8 +640,9 @@ class _RenderTwoSlotRow extends RenderBox
         parentUsesSize: true,
       );
       trailingSize = trailing.size;
-      final remaining =
-          hasBoundedWidth ? (maxW - trailingSize.width).clamp(0.0, maxW) : maxW;
+      final remaining = hasBoundedWidth
+          ? (maxW - trailingSize.width).clamp(0.0, maxW)
+          : maxW;
       leading.layout(
         BoxConstraints(maxWidth: remaining, maxHeight: constraints.maxHeight),
         parentUsesSize: true,
@@ -655,8 +654,9 @@ class _RenderTwoSlotRow extends RenderBox
         parentUsesSize: true,
       );
       leadingSize = leading.size;
-      final remaining =
-          hasBoundedWidth ? (maxW - leadingSize.width).clamp(0.0, maxW) : maxW;
+      final remaining = hasBoundedWidth
+          ? (maxW - leadingSize.width).clamp(0.0, maxW)
+          : maxW;
       trailing.layout(
         BoxConstraints(maxWidth: remaining, maxHeight: constraints.maxHeight),
         parentUsesSize: true,
@@ -664,8 +664,9 @@ class _RenderTwoSlotRow extends RenderBox
       trailingSize = trailing.size;
     }
 
-    final totalWidth =
-        hasBoundedWidth ? maxW : (leadingSize.width + trailingSize.width);
+    final totalWidth = hasBoundedWidth
+        ? maxW
+        : (leadingSize.width + trailingSize.width);
     final totalHeight = leadingSize.height > trailingSize.height
         ? leadingSize.height
         : trailingSize.height;
@@ -675,10 +676,12 @@ class _RenderTwoSlotRow extends RenderBox
     final leadingParentData = leading.parentData! as _TwoSlotRowParentData;
     final trailingParentData = trailing.parentData! as _TwoSlotRowParentData;
 
-    final leadingY =
-        _centerVertically ? (size.height - leadingSize.height) / 2 : 0.0;
-    final trailingY =
-        _centerVertically ? (size.height - trailingSize.height) / 2 : 0.0;
+    final leadingY = _centerVertically
+        ? (size.height - leadingSize.height) / 2
+        : 0.0;
+    final trailingY = _centerVertically
+        ? (size.height - trailingSize.height) / 2
+        : 0.0;
 
     leadingParentData.offset = Offset(0, leadingY);
     trailingParentData.offset = Offset(
@@ -701,8 +704,9 @@ class _RenderTwoSlotRow extends RenderBox
       trailingSize = trailing.getDryLayout(
         BoxConstraints(maxWidth: maxW, maxHeight: constraints.maxHeight),
       );
-      final remaining =
-          hasBoundedWidth ? (maxW - trailingSize.width).clamp(0.0, maxW) : maxW;
+      final remaining = hasBoundedWidth
+          ? (maxW - trailingSize.width).clamp(0.0, maxW)
+          : maxW;
       leadingSize = leading.getDryLayout(
         BoxConstraints(maxWidth: remaining, maxHeight: constraints.maxHeight),
       );
@@ -710,15 +714,17 @@ class _RenderTwoSlotRow extends RenderBox
       leadingSize = leading.getDryLayout(
         BoxConstraints(maxWidth: maxW, maxHeight: constraints.maxHeight),
       );
-      final remaining =
-          hasBoundedWidth ? (maxW - leadingSize.width).clamp(0.0, maxW) : maxW;
+      final remaining = hasBoundedWidth
+          ? (maxW - leadingSize.width).clamp(0.0, maxW)
+          : maxW;
       trailingSize = trailing.getDryLayout(
         BoxConstraints(maxWidth: remaining, maxHeight: constraints.maxHeight),
       );
     }
 
-    final totalWidth =
-        hasBoundedWidth ? maxW : (leadingSize.width + trailingSize.width);
+    final totalWidth = hasBoundedWidth
+        ? maxW
+        : (leadingSize.width + trailingSize.width);
     final totalHeight = leadingSize.height > trailingSize.height
         ? leadingSize.height
         : trailingSize.height;

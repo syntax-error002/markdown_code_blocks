@@ -68,7 +68,7 @@ class DocsView extends StatelessWidget {
   Widget build(BuildContext context) {
     return MarkdownBody(
       data: markdown,
-      styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+      styleSheet: MarkdownStyleSheet(
         codeblockDecoration: const BoxDecoration(),
       ),
       builders: MarkdownCodeBlocks.builders(
@@ -122,7 +122,7 @@ import 'package:markdown_code_blocks/markdown_code_blocks.dart';
 
 MarkdownBody(
   data: markdown,
-  styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+  styleSheet: MarkdownStyleSheet(
     codeblockDecoration: const BoxDecoration(),
   ),
   builders: MarkdownCodeBlocks.builders(

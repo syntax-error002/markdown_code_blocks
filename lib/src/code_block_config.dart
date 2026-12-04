@@ -30,10 +30,8 @@ class CodeBlockHeaderData {
 }
 
 /// Signature for building a custom header widget for a code block.
-typedef CodeBlockHeaderBuilder = Widget Function(
-  BuildContext context,
-  CodeBlockHeaderData data,
-);
+typedef CodeBlockHeaderBuilder =
+    Widget Function(BuildContext context, CodeBlockHeaderData data);
 
 /// Configuration options for rendering fenced code blocks and [HighlightedCode].
 ///
@@ -147,8 +145,9 @@ class CodeBlockConfig {
       borderRadius: borderRadius ?? this.borderRadius,
       copiedDuration: copiedDuration ?? this.copiedDuration,
       onCopied: clearOnCopied ? null : (onCopied ?? this.onCopied),
-      headerBuilder:
-          clearHeaderBuilder ? null : (headerBuilder ?? this.headerBuilder),
+      headerBuilder: clearHeaderBuilder
+          ? null
+          : (headerBuilder ?? this.headerBuilder),
       allLanguages: allLanguages ?? this.allLanguages,
     );
   }
@@ -175,17 +174,17 @@ class CodeBlockConfig {
 
   @override
   int get hashCode => Object.hash(
-        showLanguageLabel,
-        showCopyButton,
-        showLineNumbers,
-        wrapLines,
-        theme,
-        textStyle,
-        padding,
-        borderRadius,
-        copiedDuration,
-        onCopied,
-        headerBuilder,
-        allLanguages,
-      );
+    showLanguageLabel,
+    showCopyButton,
+    showLineNumbers,
+    wrapLines,
+    theme,
+    textStyle,
+    padding,
+    borderRadius,
+    copiedDuration,
+    onCopied,
+    headerBuilder,
+    allLanguages,
+  );
 }

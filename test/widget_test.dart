@@ -21,10 +21,7 @@ Widget _wrapApp(
       data: MediaQueryData(textScaler: textScaler),
       child: Scaffold(
         body: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: child,
-          ),
+          child: Padding(padding: const EdgeInsets.all(16), child: child),
         ),
       ),
     ),
@@ -45,8 +42,9 @@ List<TextSpan> _collectLeafSpans(InlineSpan span) {
 
 void main() {
   group('MarkdownCodeBlocks integration with flutter_markdown_plus', () {
-    testWidgets('fenced block with language renders highlighted spans',
-        (tester) async {
+    testWidgets('fenced block with language renders highlighted spans', (
+      tester,
+    ) async {
       const md = '''
 ```dart
 void main() {
@@ -57,10 +55,7 @@ void main() {
 ''';
       await tester.pumpWidget(
         _wrapApp(
-          MarkdownBody(
-            data: md,
-            builders: MarkdownCodeBlocks.builders(),
-          ),
+          MarkdownBody(data: md, builders: MarkdownCodeBlocks.builders()),
         ),
       );
 
@@ -82,8 +77,9 @@ void main() {
       expect(distinctColors.length, greaterThan(1));
     });
 
-    testWidgets('fenced block without language renders cleanly',
-        (tester) async {
+    testWidgets('fenced block without language renders cleanly', (
+      tester,
+    ) async {
       const md = '''
 ```
 plain text line 1
@@ -92,10 +88,7 @@ plain text line 2
 ''';
       await tester.pumpWidget(
         _wrapApp(
-          MarkdownBody(
-            data: md,
-            builders: MarkdownCodeBlocks.builders(),
-          ),
+          MarkdownBody(data: md, builders: MarkdownCodeBlocks.builders()),
         ),
       );
 
@@ -104,15 +97,13 @@ plain text line 2
       expect(find.byIcon(Icons.copy_rounded), findsOneWidget);
     });
 
-    testWidgets('inline code stays untouched by MarkdownCodeBlocks',
-        (tester) async {
+    testWidgets('inline code stays untouched by MarkdownCodeBlocks', (
+      tester,
+    ) async {
       const md = 'Use `flutter pub get` and `dart format .` in your terminal.';
       await tester.pumpWidget(
         _wrapApp(
-          MarkdownBody(
-            data: md,
-            builders: MarkdownCodeBlocks.builders(),
-          ),
+          MarkdownBody(data: md, builders: MarkdownCodeBlocks.builders()),
         ),
       );
 
@@ -122,53 +113,58 @@ plain text line 2
   });
 
   group('Copy button and clipboard feedback', () {
-    testWidgets('copies exact code, fires callback, shows Copied, then resets',
-        (tester) async {
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      String? clipboardText;
-      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        if (call.method == 'Clipboard.setData') {
-          final args = call.arguments as Map<Object?, Object?>;
-          clipboardText = args['text'] as String?;
-        }
-        return null;
-      });
-      addTearDown(
-        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-      );
+    testWidgets(
+      'copies exact code, fires callback, shows Copied, then resets',
+      (tester) async {
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        String? clipboardText;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
+          if (call.method == 'Clipboard.setData') {
+            final args = call.arguments as Map<Object?, Object?>;
+            clipboardText = args['text'] as String?;
+          }
+          return null;
+        });
+        addTearDown(
+          () =>
+              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+        );
 
-      String? callbackCode;
-      const sample = "final greeting = 'hello';";
+        String? callbackCode;
+        const sample = "final greeting = 'hello';";
 
-      await tester.pumpWidget(
-        _wrapApp(
-          HighlightedCode(
-            code: sample,
-            language: 'dart',
-            config: CodeBlockConfig(
-              copiedDuration: const Duration(seconds: 2),
-              onCopied: (value) => callbackCode = value,
+        await tester.pumpWidget(
+          _wrapApp(
+            HighlightedCode(
+              code: sample,
+              language: 'dart',
+              config: CodeBlockConfig(
+                copiedDuration: const Duration(seconds: 2),
+                onCopied: (value) => callbackCode = value,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Copied'), findsNothing);
-      await tester.tap(find.byIcon(Icons.copy_rounded));
-      await tester.pump();
+        expect(find.text('Copied'), findsNothing);
+        await tester.tap(find.byIcon(Icons.copy_rounded));
+        await tester.pump();
 
-      expect(clipboardText, sample);
-      expect(callbackCode, sample);
-      expect(find.text('Copied'), findsOneWidget);
-      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+        expect(clipboardText, sample);
+        expect(callbackCode, sample);
+        expect(find.text('Copied'), findsOneWidget);
+        expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
-      // Advance past copiedDuration -> resets back to Copy icon.
-      await tester.pump(const Duration(seconds: 2));
-      await tester.pump();
-      expect(find.text('Copied'), findsNothing);
-      expect(find.byIcon(Icons.copy_rounded), findsOneWidget);
-    });
+        // Advance past copiedDuration -> resets back to Copy icon.
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pump();
+        expect(find.text('Copied'), findsNothing);
+        expect(find.byIcon(Icons.copy_rounded), findsOneWidget);
+      },
+    );
   });
 
   group('Line numbers, wrap vs scroll, and headers', () {
@@ -200,8 +196,9 @@ plain text line 2
       expect(find.text('1\n2\n3'), findsNothing);
     });
 
-    testWidgets('switches between horizontal scroll and wrapped lines',
-        (tester) async {
+    testWidgets('switches between horizontal scroll and wrapped lines', (
+      tester,
+    ) async {
       const code = 'final value = "a long line of dart code";\nfinal two = 2;';
 
       await tester.pumpWidget(
@@ -251,8 +248,9 @@ plain text line 2
       expect(find.text('2'), findsOneWidget);
     });
 
-    testWidgets('supports custom headerBuilder and hiding default header',
-        (tester) async {
+    testWidgets('supports custom headerBuilder and hiding default header', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrapApp(
           HighlightedCode(
@@ -286,8 +284,9 @@ plain text line 2
   });
 
   group('Themes and brightness', () {
-    testWidgets('auto-selects light and dark themes from Theme.of(context)',
-        (tester) async {
+    testWidgets('auto-selects light and dark themes from Theme.of(context)', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrapApp(
           const HighlightedCode(code: 'int a = 1;', language: 'dart'),
@@ -359,32 +358,33 @@ plain text line 2
   });
 
   group('Accessibility and edge cases', () {
-    testWidgets('copy button meets 48x48 tap target, has Tooltip and Semantics',
-        (tester) async {
-      await tester.pumpWidget(
-        _wrapApp(
-          const HighlightedCode(code: 'print(1);', language: 'dart'),
-        ),
-      );
+    testWidgets(
+      'copy button meets 48x48 tap target, has Tooltip and Semantics',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrapApp(const HighlightedCode(code: 'print(1);', language: 'dart')),
+        );
 
-      final inkWellFinder = find.descendant(
-        of: find.byType(HighlightedCode),
-        matching: find.byType(InkWell),
-      );
-      expect(inkWellFinder, findsOneWidget);
-      final size = tester.getSize(inkWellFinder);
-      expect(size.width, greaterThanOrEqualTo(48));
-      expect(size.height, greaterThanOrEqualTo(48));
+        final inkWellFinder = find.descendant(
+          of: find.byType(HighlightedCode),
+          matching: find.byType(InkWell),
+        );
+        expect(inkWellFinder, findsOneWidget);
+        final size = tester.getSize(inkWellFinder);
+        expect(size.width, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(48));
 
-      expect(find.byType(Tooltip), findsOneWidget);
-      expect(find.byType(SelectionArea), findsOneWidget);
-      expect(find.bySemanticsLabel('Code block in dart'), findsOneWidget);
-      expect(find.bySemanticsLabel('Code language: dart'), findsOneWidget);
-      expect(find.bySemanticsLabel('Copy code to clipboard'), findsOneWidget);
-    });
+        expect(find.byType(Tooltip), findsOneWidget);
+        expect(find.byType(SelectionArea), findsOneWidget);
+        expect(find.bySemanticsLabel('Code block in dart'), findsOneWidget);
+        expect(find.bySemanticsLabel('Code language: dart'), findsOneWidget);
+        expect(find.bySemanticsLabel('Copy code to clipboard'), findsOneWidget);
+      },
+    );
 
-    testWidgets('large text scale on narrow viewport does not overflow',
-        (tester) async {
+    testWidgets('large text scale on narrow viewport does not overflow', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrapApp(
           const SizedBox(
@@ -392,10 +392,7 @@ plain text line 2
             child: HighlightedCode(
               code: 'const veryLongVariableNameForTesting = 123456;',
               language: 'javascript',
-              config: CodeBlockConfig(
-                showLineNumbers: true,
-                wrapLines: true,
-              ),
+              config: CodeBlockConfig(showLineNumbers: true, wrapLines: true),
             ),
           ),
           textScaler: const TextScaler.linear(3.0),
@@ -405,8 +402,9 @@ plain text line 2
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('empty code block and very long line render cleanly',
-        (tester) async {
+    testWidgets('empty code block and very long line render cleanly', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrapApp(
           Column(
@@ -415,10 +413,7 @@ plain text line 2
                 data: '```\n```',
                 builders: MarkdownCodeBlocks.builders(),
               ),
-              HighlightedCode(
-                code: 'x' * 2000,
-                language: 'python',
-              ),
+              HighlightedCode(code: 'x' * 2000, language: 'python'),
             ],
           ),
         ),
@@ -428,8 +423,9 @@ plain text line 2
       expect(find.byType(HighlightedCode), findsNWidgets(2));
     });
 
-    testWidgets('unrelated parent rebuilds preserve widget state cleanly',
-        (tester) async {
+    testWidgets('unrelated parent rebuilds preserve widget state cleanly', (
+      tester,
+    ) async {
       var counter = 0;
       await tester.pumpWidget(
         _wrapApp(
@@ -441,10 +437,7 @@ plain text line 2
                     onPressed: () => setState(() => counter++),
                     child: Text('Count: $counter'),
                   ),
-                  const HighlightedCode(
-                    code: 'final a = 1;',
-                    language: 'dart',
-                  ),
+                  const HighlightedCode(code: 'final a = 1;', language: 'dart'),
                 ],
               );
             },

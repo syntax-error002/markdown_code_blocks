@@ -181,9 +181,10 @@ void main() {
     test('chunks line spans into groups with baseStyle', () {
       const base = TextStyle(fontSize: 14);
       expect(
-        chunkLineSpans(const <TextSpan>[], baseStyle: base)
-            .single
-            .toPlainText(),
+        chunkLineSpans(
+          const <TextSpan>[],
+          baseStyle: base,
+        ).single.toPlainText(),
         '',
       );
 
@@ -292,7 +293,9 @@ void main() {
       expect(a == a.copyWith(wrapLines: true), isFalse);
       expect(a == a.copyWith(theme: CodeBlockThemes.github), isFalse);
       expect(
-          a == a.copyWith(textStyle: const TextStyle(fontSize: 12)), isFalse);
+        a == a.copyWith(textStyle: const TextStyle(fontSize: 12)),
+        isFalse,
+      );
       expect(a == a.copyWith(padding: EdgeInsets.zero), isFalse);
       expect(a == a.copyWith(borderRadius: BorderRadius.zero), isFalse);
       expect(
@@ -306,7 +309,9 @@ void main() {
       );
       expect(withHeader.headerBuilder, isNotNull);
       expect(
-          withHeader.copyWith(clearHeaderBuilder: true).headerBuilder, isNull);
+        withHeader.copyWith(clearHeaderBuilder: true).headerBuilder,
+        isNull,
+      );
     });
   });
 }
