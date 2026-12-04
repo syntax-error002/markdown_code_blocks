@@ -65,14 +65,23 @@ jobs:
       - name: Run pana score check
         run: |
           dart pub global activate pana
-          if ! OUT=$(dart pub global run pana --exit-code-threshold 0 . 2>&1); then
-            echo "$OUT"
-            echo "$OUT" | grep -v 'INFO: ' | tail -n 20 | while IFS= read -r line; do
-              [ -n "$line" ] && echo "::error::PANA: $line"
-            done
+          if ! dart pub global run pana --json --exit-code-threshold 0 . > /tmp/pana.json; then
+            python3 - <<'PY'
+          import json
+          with open('/tmp/pana.json') as f:
+              d = json.load(f)
+          res = d.get('result') or {}
+          print(f"::error::PANA_TOTAL: {res.get('grantedPoints')}/{res.get('maxPoints')}")
+          if d.get('errorMessage'):
+              print('::error::PANA_ERR: ' + d['errorMessage'].replace('\n', ' '))
+          for s in (d.get('report') or {}).get('sections') or []:
+              if (s.get('grantedPoints') or 0) < (s.get('maxPoints') or 0):
+                  summary = (s.get('summary') or '').replace('\n', ' | ')
+                  print(f"::error::PANA_SEC: [{s.get('grantedPoints')}/{s.get('maxPoints')}] {s.get('title')} :: {summary[:700]}")
+          PY
             exit 1
           fi
-          echo "$OUT"
+          python3 -c "import json; d=json.load(open('/tmp/pana.json')); r=d.get('result') or {}; print(f'Pana score: {r.get(\"grantedPoints\")}/{r.get(\"maxPoints\")}')"
 
       - name: Dry-run publish
         run: dart pub publish --dry-run
