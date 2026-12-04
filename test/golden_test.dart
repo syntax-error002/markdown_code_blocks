@@ -1,6 +1,39 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_code_blocks/markdown_code_blocks.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Allows minor cross-platform font/anti-aliasing rasterization differences
+/// (~2% between Windows and Linux CI) while still catching layout, color, or
+/// rendering regressions.
+const double _kCrossPlatformGoldenTolerance = 0.03;
+
+class _TolerantGoldenFileComparator extends LocalFileComparator {
+  _TolerantGoldenFileComparator(super.testFile, this._precisionTolerance)
+    : assert(
+        0 <= _precisionTolerance && _precisionTolerance <= 1,
+        'precisionTolerance must be between 0 and 1',
+      );
+
+  final double _precisionTolerance;
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      await getGoldenBytes(golden),
+    );
+    final passed = result.passed || result.diffPercent <= _precisionTolerance;
+    if (passed) {
+      result.dispose();
+      return true;
+    }
+    final error = await generateFailureOutput(result, golden, basedir);
+    result.dispose();
+    throw FlutterError(error);
+  }
+}
 
 const String _sampleSnippet = '''
 Future<void> main() async {
@@ -40,6 +73,17 @@ Widget _goldenHarness({
 }
 
 void main() {
+  setUp(() {
+    final previousComparator = goldenFileComparator;
+    if (previousComparator is LocalFileComparator) {
+      goldenFileComparator = _TolerantGoldenFileComparator(
+        previousComparator.basedir.resolve('golden_test.dart'),
+        _kCrossPlatformGoldenTolerance,
+      );
+      addTearDown(() => goldenFileComparator = previousComparator);
+    }
+  });
+
   testWidgets('golden: github light and dark', (tester) async {
     await tester.binding.setSurfaceSize(const Size(520, 320));
     addTearDown(() => tester.binding.setSurfaceSize(null));
