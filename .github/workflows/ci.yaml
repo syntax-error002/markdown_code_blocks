@@ -67,8 +67,8 @@ jobs:
           dart pub global activate pana
           if ! OUT=$(dart pub global run pana --exit-code-threshold 0 . 2>&1); then
             echo "$OUT"
-            echo "$OUT" | grep -E '(Points:|INFO|WARNING|ERROR|\[\*\])' | head -n 10 | while IFS= read -r line; do
-              echo "::error::PANA: $line"
+            echo "$OUT" | grep -v 'INFO: ' | tail -n 20 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error::PANA: $line"
             done
             exit 1
           fi
