@@ -30,8 +30,10 @@ class CodeBlockHeaderData {
 }
 
 /// Signature for building a custom header widget for a code block.
-typedef CodeBlockHeaderBuilder =
-    Widget Function(BuildContext context, CodeBlockHeaderData data);
+typedef CodeBlockHeaderBuilder = Widget Function(
+  BuildContext context,
+  CodeBlockHeaderData data,
+);
 
 /// Configuration options for rendering fenced code blocks and [HighlightedCode].
 ///

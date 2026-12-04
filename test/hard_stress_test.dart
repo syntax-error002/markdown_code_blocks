@@ -296,26 +296,29 @@ List<Map<String, int>> check(bool a, bool b) => a && b ? [] : <Map<String, int>>
       },
     );
 
-    test('dot-scoped highlight tokens fall back to parent scope in monokai', () {
-      // Python def emits 'title.function_' in re_highlight; monokai only defines 'title'.
-      const base = TextStyle(color: Color(0xFFDDDDDD), fontSize: 13.5);
-      final res = highlightCode(
-        code: 'def greet(name):\n    return name',
-        rawLanguage: 'python',
-        theme: CodeBlockThemes.monokai,
-        baseStyle: base,
-      );
+    test(
+      'dot-scoped highlight tokens fall back to parent scope in monokai',
+      () {
+        // Python def emits 'title.function_' in re_highlight; monokai only defines 'title'.
+        const base = TextStyle(color: Color(0xFFDDDDDD), fontSize: 13.5);
+        final res = highlightCode(
+          code: 'def greet(name):\n    return name',
+          rawLanguage: 'python',
+          theme: CodeBlockThemes.monokai,
+          baseStyle: base,
+        );
 
-      final colors = <Color?>{};
-      res.span.visitChildren((span) {
-        if (span is TextSpan && span.text == 'greet') {
-          colors.add(span.style?.color);
-        }
-        return true;
-      });
-      // In monokai, 'title' is 0xffa6e22e (green), NOT fallback 0xffdddddd.
-      expect(colors, contains(CodeBlockThemes.monokai['title']!.color));
-    });
+        final colors = <Color?>{};
+        res.span.visitChildren((span) {
+          if (span is TextSpan && span.text == 'greet') {
+            colors.add(span.style?.color);
+          }
+          return true;
+        });
+        // In monokai, 'title' is 0xffa6e22e (green), NOT fallback 0xffdddddd.
+        expect(colors, contains(CodeBlockThemes.monokai['title']!.color));
+      },
+    );
 
     testWidgets('changing code resets active Copied state immediately', (
       tester,

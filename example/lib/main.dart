@@ -282,8 +282,7 @@ class _StandaloneDemoView extends StatelessWidget {
         const SizedBox(height: 16),
         HighlightedCode(
           language: null,
-          code:
-              'Plain text block with no language specified.\nLine two keeps monospace formatting.',
+          code: 'Plain text block with no language specified.\nLine two keeps monospace formatting.',
           config: config,
         ),
       ],
