@@ -64,6 +64,8 @@ jobs:
 
       - name: Run pana score check
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq webp
           dart pub global activate pana
           if ! dart pub global run pana --json --exit-code-threshold 0 . > /tmp/pana.json; then
             python3 - <<'PY'
