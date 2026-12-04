@@ -43,7 +43,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_markdown_plus: ^1.0.12
-  markdown_code_blocks: ^0.1.1
+  markdown_code_blocks: ^0.1.2
 ```
 
 ```bash

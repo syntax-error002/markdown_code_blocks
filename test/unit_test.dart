@@ -302,7 +302,7 @@ void main() {
       expect(a == a.copyWith(allLanguages: true), isFalse);
 
       final withHeader = a.copyWith(
-        headerBuilder: (_, __) => const SizedBox.shrink(),
+        headerBuilder: (_, _) => const SizedBox.shrink(),
       );
       expect(withHeader.headerBuilder, isNotNull);
       expect(

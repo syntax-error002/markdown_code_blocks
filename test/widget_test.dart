@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_code_blocks/markdown_code_blocks.dart';
+import 'package:material_ui/material_ui.dart';
 
 Widget _wrapApp(
   Widget child, {
@@ -11,6 +11,12 @@ Widget _wrapApp(
 }) {
   return MaterialApp(
     theme: ThemeData(brightness: brightness),
+    builder: (context, appChild) {
+      // ignore: deprecated_member_use
+      return MaterialUiCompatibilityBridge(
+        child: appChild ?? const SizedBox.shrink(),
+      );
+    },
     home: MediaQuery(
       data: MediaQueryData(textScaler: textScaler),
       child: Scaffold(

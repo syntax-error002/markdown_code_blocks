@@ -1,3 +1,7 @@
+## 0.1.2
+
+- Migrated from deprecated `package:flutter/material.dart` to `package:material_ui/material_ui.dart` for Flutter 3.50+ and `160/160` static analysis compatibility.
+
 ## 0.1.1
 
 - Updated `README.md` with badges, light/dark preview table, and direct raw GitHub URLs so demo, setup-workflow, and theme-gallery GIFs render directly on `pub.dev`.

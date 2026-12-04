@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_code_blocks/markdown_code_blocks.dart';
 import 'package:markdown_code_blocks/src/language_registry.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('Hard adversarial & layout stress tests', () {
@@ -115,6 +115,12 @@ void main() {
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
+          builder: (context, child) {
+            // ignore: deprecated_member_use
+            return MaterialUiCompatibilityBridge(
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: Scaffold(
             body: SelectionArea(
               child: MarkdownBody(
@@ -148,6 +154,12 @@ void main() {
 ''';
       await tester.pumpWidget(
         MaterialApp(
+          builder: (context, child) {
+            // ignore: deprecated_member_use
+            return MaterialUiCompatibilityBridge(
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: Scaffold(
             body: SingleChildScrollView(
               child: MarkdownBody(
@@ -187,6 +199,12 @@ List<Map<String, int>> check(bool a, bool b) => a && b ? [] : <Map<String, int>>
 ''';
       await tester.pumpWidget(
         MaterialApp(
+          builder: (context, child) {
+            // ignore: deprecated_member_use
+            return MaterialUiCompatibilityBridge(
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: Scaffold(
             body: MarkdownBody(
               data: md,

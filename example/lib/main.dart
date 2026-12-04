@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown_code_blocks/markdown_code_blocks.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(const ExampleApp());
@@ -65,6 +65,13 @@ class _ExampleAppState extends State<ExampleApp> {
       title: 'markdown_code_blocks Demo',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
+      builder: (context, child) {
+        // Bridge material_ui Theme to flutter_markdown_plus (legacy material.dart).
+        // ignore: deprecated_member_use
+        return MaterialUiCompatibilityBridge(
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       theme: ThemeData(
         useMaterial3: true,
         colorSchemeSeed: Colors.indigo,
