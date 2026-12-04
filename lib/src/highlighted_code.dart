@@ -570,10 +570,7 @@ class _TwoSlotRow extends MultiChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) {
-    return _RenderTwoSlotRow(
-      pinTrailing: pinTrailing,
-      centerVertically: centerVertically,
-    );
+    return _RenderTwoSlotRow(pinTrailing, centerVertically);
   }
 
   @override
@@ -593,9 +590,7 @@ class _RenderTwoSlotRow extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _TwoSlotRowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _TwoSlotRowParentData> {
-  _RenderTwoSlotRow({required bool pinTrailing, required bool centerVertically})
-    : _pinTrailing = pinTrailing,
-      _centerVertically = centerVertically;
+  _RenderTwoSlotRow(this._pinTrailing, this._centerVertically);
 
   bool _pinTrailing;
   bool get pinTrailing => _pinTrailing;
