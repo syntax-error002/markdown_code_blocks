@@ -86,4 +86,12 @@ jobs:
           python3 -c "import json; d=json.load(open('/tmp/pana.json')); r=d.get('result') or {}; print(f'Pana score: {r.get(\"grantedPoints\")}/{r.get(\"maxPoints\")}')"
 
       - name: Dry-run publish
-        run: dart pub publish --dry-run
+        run: |
+          if ! OUT=$(dart pub publish --dry-run 2>&1); then
+            echo "$OUT"
+            echo "$OUT" | tail -n 15 | while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error::PUBLISH: $line"
+            done
+            exit 1
+          fi
+          echo "$OUT"
