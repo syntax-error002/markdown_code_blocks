@@ -1,0 +1,7 @@
+build/
+coverage/
+test/failures/
+.github/
+.dart_tool/
+example/.dart_tool/
+example/build/

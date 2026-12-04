@@ -1,0 +1,13 @@
+.dart_tool/
+.packages
+build/
+coverage/
+doc/api/
+test/failures/
+example/.dart_tool/
+example/build/
+example/pubspec.lock
+pubspec.lock
+*.iml
+.idea/
+.vscode/
