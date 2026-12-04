@@ -34,10 +34,28 @@ jobs:
         run: dart format --set-exit-if-changed .
 
       - name: Analyze package
-        run: flutter analyze
+        run: |
+          if ! OUT=$(flutter analyze 2>&1); then
+            echo "$OUT"
+            echo "$OUT" | grep -E '(error •|warning •|info •|Expected|Undefined|The |A value|Can''t)' | head -n 10 | while IFS= read -r line; do
+              echo "::error::ANALYZE: $line"
+            done
+            echo "::error::ANALYZE_TAIL: $(echo "$OUT" | tail -n 5 | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "$OUT"
 
       - name: Run tests with coverage
-        run: flutter test --coverage
+        run: |
+          if ! OUT=$(flutter test --coverage 2>&1); then
+            echo "$OUT"
+            echo "$OUT" | grep -E '(\[E\]|FAILED|Exception|Error|Expected|Actual)' | head -n 10 | while IFS= read -r line; do
+              echo "::error::TEST: $line"
+            done
+            echo "::error::TEST_TAIL: $(echo "$OUT" | tail -n 5 | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "$OUT"
 
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v4
@@ -48,7 +66,14 @@ jobs:
       - name: Run pana score check
         run: |
           dart pub global activate pana
-          dart pub global run pana --exit-code-threshold 0 .
+          if ! OUT=$(dart pub global run pana --exit-code-threshold 0 . 2>&1); then
+            echo "$OUT"
+            echo "$OUT" | grep -E '(Points:|INFO|WARNING|ERROR|\[\*\])' | head -n 10 | while IFS= read -r line; do
+              echo "::error::PANA: $line"
+            done
+            exit 1
+          fi
+          echo "$OUT"
 
       - name: Dry-run publish
         run: dart pub publish --dry-run
