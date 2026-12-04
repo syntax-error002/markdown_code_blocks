@@ -49,10 +49,9 @@ jobs:
         run: |
           if ! OUT=$(flutter test --coverage 2>&1); then
             echo "$OUT"
-            echo "$OUT" | grep -E '(\[E\]|FAILED|Exception|Error|Expected|Actual)' | head -n 10 | while IFS= read -r line; do
+            echo "$OUT" | grep -iE '(testfailure|pixel test|diff detected|exception caught|golden|\[E\]|failed|error:)' | head -n 15 | while IFS= read -r line; do
               echo "::error::TEST: $line"
             done
-            echo "::error::TEST_TAIL: $(echo "$OUT" | tail -n 5 | tr '\n' ' ')"
             exit 1
           fi
           echo "$OUT"
