@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 import 'language_registry.dart';
 import 'line_selection.dart';
 import 'line_utils.dart';
+import 'source_map.dart';
 
 /// Highlighted code that stays cheap to update while text is appended to it,
 /// as when a chat reply streams in.
@@ -89,7 +90,7 @@ class IncrementalHighlight {
 
     final previousCode = _code;
     final previousLineCount = _lines.length;
-    _code = normalizeLineEndings(code);
+    _code = toWellFormed(normalizeLineEndings(code));
     _lines = _code.split('\n');
 
     if (sameStyle &&

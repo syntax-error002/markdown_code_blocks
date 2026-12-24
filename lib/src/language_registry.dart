@@ -30,6 +30,8 @@ import 'package:re_highlight/languages/xml.dart';
 import 'package:re_highlight/languages/yaml.dart';
 import 'package:re_highlight/re_highlight.dart';
 
+import 'source_map.dart';
+
 /// Common alias table mapping shorthand or alternate fence tags to
 /// canonical `re_highlight` language identifiers.
 const Map<String, String> languageAliases = <String, String>{
@@ -232,13 +234,18 @@ HighlightedCodeResult highlightCode({
   }
 
   try {
-    final result = highlighter.highlight(code: code, language: canonical);
+    final sourceMap = SourceMap(code);
+    final result = highlighter.highlight(
+      code: sourceMap.shortened,
+      language: canonical,
+    );
     final renderer = _FastTextSpanRenderer(
+      sourceMap,
       baseStyle,
       canonical == 'diff' ? _withoutDiffBackgrounds(theme) : theme,
     );
     result.render(renderer);
-    final rendered = renderer.span;
+    final rendered = renderer.finish();
     if (rendered == null) {
       return HighlightedCodeResult(
         span: TextSpan(text: code, style: baseStyle),
@@ -274,8 +281,9 @@ Map<String, TextStyle> _withoutDiffBackgrounds(Map<String, TextStyle> theme) {
 /// Linear-time [HighlightRenderer] that builds flattened, coalesced [TextSpan]
 /// trees using mutable child lists per stack frame.
 class _FastTextSpanRenderer implements HighlightRenderer {
-  _FastTextSpanRenderer(this._base, this._theme);
+  _FastTextSpanRenderer(this._source, this._base, this._theme);
 
+  final SourceMap _source;
   final TextStyle _base;
   final Map<String, TextStyle> _theme;
   final Map<String, TextStyle> _scopeStyleCache = <String, TextStyle>{};
@@ -288,7 +296,11 @@ class _FastTextSpanRenderer implements HighlightRenderer {
   }
 
   @override
-  void addText(String text) {
+  void addText(String rendered) {
+    if (rendered.isEmpty) {
+      return;
+    }
+    final text = _source.take(rendered);
     if (text.isEmpty) {
       return;
     }
@@ -365,7 +377,11 @@ class _FastTextSpanRenderer implements HighlightRenderer {
     target.add(TextSpan(text: text, style: style));
   }
 
-  TextSpan? get span {
+  TextSpan? finish() {
+    final rest = _source.rest();
+    if (rest.isNotEmpty) {
+      _appendCoalesced(_results, rest, _base);
+    }
     if (_results.isEmpty) {
       return null;
     }

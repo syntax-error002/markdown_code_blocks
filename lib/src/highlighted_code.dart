@@ -13,6 +13,7 @@ import 'language_registry.dart';
 import 'line_selection.dart';
 import 'line_utils.dart';
 import 'material_compat.dart';
+import 'source_map.dart';
 
 /// A standalone widget that renders syntax-highlighted code with an optional
 /// language label, copy button, line numbers, and horizontal scrolling or
@@ -123,6 +124,9 @@ class _HighlightedCodeState extends State<HighlightedCode> {
 
   bool _expanded = false;
 
+  List<_LineRow> _rows = const <_LineRow>[];
+  _RowLayout? _rowLayout;
+
   late Map<String, TextStyle> _resolvedTheme;
   late TextStyle _resolvedBaseStyle;
   late Color _backgroundColor;
@@ -140,6 +144,10 @@ class _HighlightedCodeState extends State<HighlightedCode> {
     if (oldWidget.code != widget.code && _copied) {
       _copiedTimer?.cancel();
       _copied = false;
+    }
+    if (!widget.code.startsWith(oldWidget.code)) {
+      // Other code, not the same code growing.
+      _expanded = false;
     }
     _syncHighlightCache();
   }
@@ -279,7 +287,7 @@ class _HighlightedCodeState extends State<HighlightedCode> {
         : const Color(0xFF1A7F37);
 
     final displayLang = _displayLanguage;
-    final title = widget.title;
+    final title = widget.title == null ? null : toWellFormed(widget.title!);
     final headerText =
         title ?? (widget.config.showLanguageLabel ? displayLang : null);
     final headerData = CodeBlockHeaderData(
@@ -430,6 +438,32 @@ class _HighlightedCodeState extends State<HighlightedCode> {
     return colors;
   }
 
+  /// Builds one row per line, reusing the widgets of lines that did not change
+  /// so that appending to a long block does not rebuild all of it.
+  List<Widget> _buildLineRows({
+    required int count,
+    required Map<int, Color> colors,
+    required _RowLayout layout,
+  }) {
+    final spans = _highlight.lineSpans;
+    final previous = _rowLayout == layout ? _rows : const <_LineRow>[];
+    _rowLayout = layout;
+    return _rows = <_LineRow>[
+      for (var i = 0; i < count; i++)
+        if (i < previous.length &&
+            previous[i].color == colors[i + 1] &&
+            previous[i].span == spans[i])
+          previous[i]
+        else
+          _LineRow(
+            span: spans[i],
+            index: i,
+            color: colors[i + 1],
+            layout: layout,
+          ),
+    ];
+  }
+
   Widget _buildCodeBody({
     required EdgeInsets padding,
     required StrutStyle strutStyle,
@@ -448,51 +482,24 @@ class _HighlightedCodeState extends State<HighlightedCode> {
     // Wrapped lines vary in height, so anything that has to line up with
     // them needs one row per line.
     if (wrapLines && (showLineNumbers || lineColors.isNotEmpty)) {
-      final lineSpans = _highlight.lineSpans;
       final digits = lineNumberDigits(firstLineNumber + lineCount - 1);
-
       return Padding(
         padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
         child: LineSelectionContainer(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              for (var i = 0; i < lineCount; i++)
-                ColoredBox(
-                  color: lineColors[i + 1] ?? const Color(0x00000000),
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      left: padding.left,
-                      right: padding.right,
-                    ),
-                    child: _TwoSlotRow(
-                      leading: !showLineNumbers
-                          ? const SizedBox.shrink()
-                          : SelectionContainer.disabled(
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 14),
-                                child: Text(
-                                  formatLineNumber(firstLineNumber + i, digits),
-                                  style: gutterStyle,
-                                  strutStyle: strutStyle,
-                                ),
-                              ),
-                            ),
-                      trailing: Text.rich(
-                        lines[i].isEmpty
-                            ? TextSpan(
-                                text: blankLinePlaceholder,
-                                style: _resolvedBaseStyle,
-                              )
-                            : lineSpans[i],
-                        softWrap: true,
-                        strutStyle: strutStyle,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+            children: _buildLineRows(
+              count: lineCount,
+              colors: lineColors,
+              layout: (
+                padding: padding,
+                strutStyle: strutStyle,
+                gutterStyle: showLineNumbers ? gutterStyle : null,
+                firstLineNumber: firstLineNumber,
+                digits: digits,
+              ),
+            ),
           ),
         ),
       );
@@ -585,6 +592,68 @@ class _HighlightedCodeState extends State<HighlightedCode> {
           ),
         ),
         trailing: codeScrollView,
+      ),
+    );
+  }
+}
+
+/// What all rows of a wrapped block have in common.
+typedef _RowLayout = ({
+  EdgeInsets padding,
+  StrutStyle strutStyle,
+  TextStyle? gutterStyle,
+  int firstLineNumber,
+  int digits,
+});
+
+/// One line of a wrapped block, with its number and background.
+class _LineRow extends StatelessWidget {
+  const _LineRow({
+    required this.span,
+    required this.index,
+    required this.color,
+    required this.layout,
+  });
+
+  final TextSpan span;
+  final int index;
+  final Color? color;
+  final _RowLayout layout;
+
+  @override
+  Widget build(BuildContext context) {
+    final gutterStyle = layout.gutterStyle;
+    return ColoredBox(
+      color: color ?? const Color(0x00000000),
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: layout.padding.left,
+          right: layout.padding.right,
+        ),
+        child: _TwoSlotRow(
+          leading: gutterStyle == null
+              ? const SizedBox.shrink()
+              : SelectionContainer.disabled(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 14),
+                    child: Text(
+                      formatLineNumber(
+                        layout.firstLineNumber + index,
+                        layout.digits,
+                      ),
+                      style: gutterStyle,
+                      strutStyle: layout.strutStyle,
+                    ),
+                  ),
+                ),
+          trailing: Text.rich(
+            span.toPlainText().isEmpty
+                ? TextSpan(text: blankLinePlaceholder, style: span.style)
+                : span,
+            softWrap: true,
+            strutStyle: layout.strutStyle,
+          ),
+        ),
       ),
     );
   }

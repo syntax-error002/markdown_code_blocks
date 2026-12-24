@@ -10,6 +10,10 @@
 - **Other Markdown packages.** `HighlightedCode.fromFence` makes the same blocks available in `gpt_markdown` and other renderers with a code block builder.
 - **Very large code** (40,000 characters or more) shows as plain text first and is highlighted in a background isolate, so it no longer blocks the UI. Web has no isolates, so there the highlighting still blocks briefly after the text appears.
 - **Translatable texts.** `CodeBlockConfig(labels: CodeBlockLabels(...))` sets the button and screen-reader texts.
+- **Fixed:** single characters could be missing from the shown code at syntax errors in CSS and SCSS, such as an unfinished `[`. Shown text now always matches the source.
+- **Fixed:** an emoji split between two stream updates caused a rendering error.
+- **Fixed:** long unbroken tokens, such as keys and encoded data, could freeze the UI for seconds.
+- Faster updates of long blocks with `wrapLines` and `showLineNumbers` both on.
 - An inline `theme` map that is rebuilt with equal contents no longer causes the code to be highlighted again.
 - **Changed:** screen-reader labels are shorter. The block reads "Code block, dart" (was "Code block in dart"), the button "Copy code" (was "Copy code to clipboard"), and the language label is no longer announced twice. Update widget tests that look for the old labels.
 
