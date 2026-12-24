@@ -4,7 +4,7 @@
 [![CI](https://github.com/syntax-error002/markdown_code_blocks/actions/workflows/ci.yaml/badge.svg)](https://github.com/syntax-error002/markdown_code_blocks/actions/workflows/ci.yaml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/syntax-error002/markdown_code_blocks/blob/main/LICENSE)
 
-Syntax-highlighted code blocks for [`flutter_markdown_plus`](https://pub.dev/packages/flutter_markdown_plus), with a copy button, line numbers, line highlighting, and light and dark themes. Built to stay smooth while an AI reply streams in.
+Syntax-highlighted code blocks for [`flutter_markdown_plus`](https://pub.dev/packages/flutter_markdown_plus), [`gpt_markdown`](https://pub.dev/packages/gpt_markdown), and plain Flutter. Copy button, line numbers, file names, diffs, collapsing, and light and dark themes. Built to stay smooth while an AI reply streams in.
 
 ![A simulated chat reply streaming into a highlighted code block](https://raw.githubusercontent.com/syntax-error002/markdown_code_blocks/main/screenshots/streaming.gif)
 
@@ -34,6 +34,18 @@ MarkdownBody(
 
 Inline `` `code` `` is left as it is. Requires Flutter 3.35 or later.
 
+### With gpt_markdown
+
+```dart
+GptMarkdown(
+  markdown,
+  codeBuilder: (context, name, code, closed) =>
+      HighlightedCode.fromFence(info: name, code: code),
+)
+```
+
+`HighlightedCode.fromFence` fits any Markdown package that lets you build code blocks yourself. `markdown_widget`, for example, takes it in `PreConfig(builder: ...)`.
+
 ### Without Markdown
 
 ```dart
@@ -57,21 +69,23 @@ Median time to build a frame while adding one token per frame inside `MarkdownBo
 
 | Lines already in the block | 0.1.1 | 0.2.0 |
 |---|---|---|
-| 50 | 11.1–11.4 ms | 4.1–4.4 ms |
-| 200 | 6.9–7.0 ms | 5.0–5.1 ms |
-| 600 | 13.0–13.7 ms | 7.4–7.6 ms |
+| 50 | 10.8–11.4 ms | 4.6–4.8 ms |
+| 200 | 6.9–7.0 ms | 5.4–5.6 ms |
+| 600 | 13.0–13.7 ms | 7.4–7.7 ms |
 
-Two runs each, release web build in headless Chrome on a cloud machine. Expect different numbers on your devices. `MarkdownBody` itself parses the whole message again on every update, and that cost remains.
+Range over two or three runs, release web build in headless Chrome on a cloud machine. Expect different numbers on your devices. `MarkdownBody` itself parses the whole message again on every update, and that cost remains.
 
-## Highlight lines
+## In the fence
 
-Add line numbers or ranges to the fence:
+| Write | To get |
+|---|---|
+| ```` ```dart {1,3-5} ```` | Highlighted lines, counted from the top of the block |
+| ```` ```dart title="lib/main.dart" ```` | A file name in the header |
+| ```` ```dart:lib/main.dart ```` | The same, in the form some AI models write |
+| ```` ```dart start=40 ```` | Line numbers that begin at 40 |
+| ```` ```diff ```` | Green and red lines |
 
-````markdown
-```dart {1,3-5}
-````
-
-Outside Markdown, use `HighlightedCode(highlightedLines: {1, 3, 4, 5}, ...)`.
+`HighlightedCode` has the matching parameters `highlightedLines`, `title`, and `firstLineNumber`.
 
 ## Options
 
@@ -87,9 +101,25 @@ Outside Markdown, use `HighlightedCode(highlightedLines: {1, 3, 4, 5}, ...)`.
 | `borderRadius` | `BorderRadius.circular(8)` | Corners of the block. |
 | `copiedDuration` | 2 seconds | How long "Copied" stays visible. |
 | `onCopied` | `null` | Called with the copied code. |
+| `collapsedLines` | `null` | Shortens longer blocks and adds a "Show more" button. Copying still copies everything. |
+| `headerActions` | `null` | Adds your own buttons to the header. |
 | `headerBuilder` | `null` | Replaces the header. |
 | `allLanguages` | `false` | Enables all of the roughly 190 `re_highlight` languages. |
 | `labels` | English | Button and screen-reader texts, for translation. |
+
+### Extra buttons
+
+```dart
+CodeBlockConfig(
+  headerActions: (context, data) => [
+    IconButton(
+      tooltip: 'Run',
+      icon: const Icon(Icons.play_arrow),
+      onPressed: () => runCode(data.code, data.language),
+    ),
+  ],
+)
+```
 
 ### Custom header
 
@@ -169,6 +199,9 @@ Apps that use `package:flutter/material.dart`, the separate `material_ui` packag
 
 **I changed the config but nothing happened.**
 `flutter_markdown_plus` only rebuilds when `data` or `styleSheet` changes. Pass `key: ValueKey(config)` to `MarkdownBody`.
+
+**How large can a block be?**
+From 40,000 characters on, code shows as plain text first and is highlighted in a background isolate, so the UI keeps running. Web has no isolates, so there the page can pause while a very large block is highlighted. All lines are laid out, so for whole files use a code editor package or set `collapsedLines`.
 
 **My code is not monospaced on the web.**
 Flutter web has no built-in monospace font. Bundle one and set it with `textStyle: TextStyle(fontFamily: ...)`, as the [example](https://github.com/syntax-error002/markdown_code_blocks/tree/main/example) does.

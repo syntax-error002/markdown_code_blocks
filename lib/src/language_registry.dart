@@ -174,6 +174,15 @@ String? resolveLanguageAlias(String? rawLanguage) {
   return languageAliases[normalized] ?? normalized;
 }
 
+/// Whether [highlightCode] knows [rawLanguage].
+bool canHighlight(String? rawLanguage, {required bool allLanguages}) {
+  final canonical = resolveLanguageAlias(rawLanguage);
+  return canonical != null &&
+      canonical != 'plaintext' &&
+      getCachedHighlight(allLanguages: allLanguages).getLanguage(canonical) !=
+          null;
+}
+
 /// Result of syntax highlighting a code snippet.
 class HighlightedCodeResult {
   /// Creates a [HighlightedCodeResult].
@@ -224,7 +233,10 @@ HighlightedCodeResult highlightCode({
 
   try {
     final result = highlighter.highlight(code: code, language: canonical);
-    final renderer = _FastTextSpanRenderer(baseStyle, theme);
+    final renderer = _FastTextSpanRenderer(
+      baseStyle,
+      canonical == 'diff' ? _withoutDiffBackgrounds(theme) : theme,
+    );
     result.render(renderer);
     final rendered = renderer.span;
     if (rendered == null) {
@@ -246,6 +258,17 @@ HighlightedCodeResult highlightCode({
       isHighlighted: false,
     );
   }
+}
+
+/// Diff lines get a full-width background from the widget, so the one behind
+/// their text would only show as a second, uneven layer.
+Map<String, TextStyle> _withoutDiffBackgrounds(Map<String, TextStyle> theme) {
+  return <String, TextStyle>{
+    ...theme,
+    for (final scope in const <String>['addition', 'deletion'])
+      if (theme[scope] case final style?)
+        scope: style.copyWith(backgroundColor: const Color(0x00000000)),
+  };
 }
 
 /// Linear-time [HighlightRenderer] that builds flattened, coalesced [TextSpan]

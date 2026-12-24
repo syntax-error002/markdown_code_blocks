@@ -36,14 +36,15 @@ String formatLineNumber(int lineNumber, int digits) {
   return lineNumber.toString().padLeft(digits);
 }
 
-/// Builds a multi-line string of right-aligned line numbers from `1` to
-/// [lineCount].
-String buildLineNumberGutterText(int lineCount) {
+/// Builds a multi-line string of [lineCount] right-aligned line numbers,
+/// beginning at [first].
+String buildLineNumberGutterText(int lineCount, {int first = 1}) {
   final count = lineCount < 1 ? 1 : lineCount;
-  final digits = lineNumberDigits(count);
+  final last = first + count - 1;
+  final digits = lineNumberDigits(last);
   final buffer = StringBuffer();
-  for (var i = 1; i <= count; i++) {
-    if (i > 1) {
+  for (var i = first; i <= last; i++) {
+    if (i > first) {
       buffer.write('\n');
     }
     buffer.write(formatLineNumber(i, digits));
@@ -149,4 +150,25 @@ Set<int> parseHighlightedLines(String info, int lineCount) {
     }
   }
   return result;
+}
+
+/// Sorts the [lines] of a diff into added and removed 1-based line numbers.
+({Set<int> added, Set<int> removed}) classifyDiffLines(List<String> lines) {
+  final added = <int>{};
+  final removed = <int>{};
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    // File headers are a pair, which tells them apart from a removed line
+    // that itself begins with dashes.
+    if (line.startsWith('--- ') &&
+        i + 1 < lines.length &&
+        lines[i + 1].startsWith('+++ ')) {
+      i++;
+    } else if (line.startsWith('+')) {
+      added.add(i + 1);
+    } else if (line.startsWith('-')) {
+      removed.add(i + 1);
+    }
+  }
+  return (added: added, removed: removed);
 }

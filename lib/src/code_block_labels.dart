@@ -20,6 +20,8 @@ class CodeBlockLabels {
     this.copy = 'Copy code',
     this.copied = 'Copied',
     this.codeBlock = 'Code block',
+    this.showMore = 'Show more',
+    this.showLess = 'Show less',
   });
 
   /// Tooltip and screen-reader label of the copy button.
@@ -32,13 +34,21 @@ class CodeBlockLabels {
   /// is appended after a comma.
   final String codeBlock;
 
+  /// Expands a block shortened by `CodeBlockConfig.collapsedLines`.
+  final String showMore;
+
+  /// Collapses the block again.
+  final String showLess;
+
   @override
   bool operator ==(Object other) =>
       other is CodeBlockLabels &&
       other.copy == copy &&
       other.copied == copied &&
-      other.codeBlock == codeBlock;
+      other.codeBlock == codeBlock &&
+      other.showMore == showMore &&
+      other.showLess == showLess;
 
   @override
-  int get hashCode => Object.hash(copy, copied, codeBlock);
+  int get hashCode => Object.hash(copy, copied, codeBlock, showMore, showLess);
 }

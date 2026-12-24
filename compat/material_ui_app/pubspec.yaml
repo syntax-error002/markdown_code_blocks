@@ -9,8 +9,10 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_markdown_plus: ^1.0.12
+  gpt_markdown: ^1.4.2
   markdown_code_blocks:
     path: ../..
+  markdown_widget: ^2.3.2
   material_ui: ^1.12.0
 
 dev_dependencies:

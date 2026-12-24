@@ -107,7 +107,7 @@ Stream<String> _cannedReply() async* {
 const String _reply = r'''
 Keep a `Timer` and restart it on every keystroke, so the search only runs once typing pauses:
 
-```dart {8-9}
+```dart {8-9} title="search_field.dart"
 class _SearchFieldState extends State<SearchField> {
   Timer? _debounce;
 

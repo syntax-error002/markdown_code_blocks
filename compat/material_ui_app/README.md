@@ -5,3 +5,5 @@ because `material_ui` needs a newer Flutter SDK than this package.
 ```bash
 flutter test
 ```
+
+Also checks the README recipes for `gpt_markdown` and `markdown_widget`.

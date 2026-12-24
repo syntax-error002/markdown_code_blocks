@@ -18,6 +18,11 @@ class IncrementalHighlight {
   /// Blocks shorter than this are cheap enough to highlight on every update.
   static const int minDeferredLength = 2000;
 
+  /// Highlighting this much code takes long enough to drop many frames, so it
+  /// happens in the background, starting from plain text. On the web, which
+  /// has no isolates, the plain text is still shown first.
+  static const int backgroundLength = 40000;
+
   /// Blocks with more lines than this are split into several paragraphs, so
   /// that appending only lays out the last one.
   static const int linesPerParagraph = 50;
@@ -49,6 +54,9 @@ class IncrementalHighlight {
   /// How long to wait before [catchUp]: long enough that highlighting takes
   /// only a small share of the time, however large the block is.
   Duration get catchUpDelay {
+    if (_highlightedCode.isEmpty) {
+      return Duration.zero;
+    }
     final delay = _lastCost * 8;
     if (delay < _minDelay) {
       return _minDelay;
@@ -96,8 +104,51 @@ class IncrementalHighlight {
       _lineSpans = null;
       return _code.length != _highlightedCode.length;
     }
+    if (_code.length >= backgroundLength &&
+        canHighlight(language, allLanguages: allLanguages)) {
+      _apply('', TextSpan(text: '', style: baseStyle), isHighlighted: true);
+      return true;
+    }
     catchUp();
     return false;
+  }
+
+  /// Whether some of the code is still unstyled.
+  bool get isBehind => _highlightedCode.length != _code.length;
+
+  /// Whether to call [catchUpInBackground] instead of [catchUp].
+  bool get needsBackground => _code.length >= backgroundLength;
+
+  /// Highlights the current code without blocking the UI.
+  ///
+  /// Returns `false`, changing nothing, when the inputs changed meanwhile in a
+  /// way that makes the result useless.
+  Future<bool> catchUpInBackground() async {
+    final request = (
+      code: _code,
+      language: _language,
+      allLanguages: _allLanguages!,
+      theme: _theme!,
+      baseStyle: _baseStyle,
+    );
+    final stopwatch = Stopwatch()..start();
+    HighlightedCodeResult result;
+    try {
+      result = await compute(_highlight, request);
+    } catch (_) {
+      // Some styles, such as those with a `Paint`, cannot leave this isolate.
+      result = _highlight(request);
+    }
+    if (request.language != _language ||
+        request.allLanguages != _allLanguages ||
+        !mapEquals(request.theme, _theme) ||
+        request.baseStyle != _baseStyle ||
+        !_code.startsWith(request.code)) {
+      return false;
+    }
+    _lastCost = stopwatch.elapsed;
+    _apply(request.code, result.span, isHighlighted: result.isHighlighted);
+    return true;
   }
 
   /// Highlights the complete current code.
@@ -111,9 +162,13 @@ class IncrementalHighlight {
       allLanguages: _allLanguages!,
     );
     _lastCost = stopwatch.elapsed;
-    _highlightedCode = _code;
-    _highlightedSpan = result.span;
-    _isHighlighted = result.isHighlighted;
+    _apply(_code, result.span, isHighlighted: result.isHighlighted);
+  }
+
+  void _apply(String code, TextSpan span, {required bool isHighlighted}) {
+    _highlightedCode = code;
+    _highlightedSpan = span;
+    _isHighlighted = isHighlighted;
     _highlightedLineSpans = null;
     _lineSpans = null;
     _paragraphs = null;
@@ -144,6 +199,24 @@ class IncrementalHighlight {
     ];
   }
 
+  /// The first [count] lines as paragraphs, for a collapsed block.
+  List<TextSpan> firstLines(int count) =>
+      _joinLines(lineSpans.sublist(0, count));
+
+  List<TextSpan> _joinLines(List<TextSpan> spans) {
+    final result = chunkLineSpans(
+      spans,
+      linesPerChunk: linesPerParagraph,
+      baseStyle: _baseStyle,
+    );
+    // A paragraph without text would be left out of the selection.
+    if (spans.length % linesPerParagraph == 1 &&
+        spans.last.toPlainText().isEmpty) {
+      result.last = TextSpan(text: blankLinePlaceholder, style: _baseStyle);
+    }
+    return result;
+  }
+
   /// The code as paragraphs of whole lines, stacked vertically.
   ///
   /// Paragraphs that an append did not touch are the same instances as before.
@@ -170,17 +243,26 @@ class IncrementalHighlight {
       final reused = previous == null ? 0 : _reusableParagraphs;
       result = <TextSpan>[
         ...?previous?.take(reused),
-        ...chunkLineSpans(
-          lineSpans.sublist(reused * linesPerParagraph),
-          linesPerChunk: linesPerParagraph,
-          baseStyle: _baseStyle,
-        ),
+        ..._joinLines(lineSpans.sublist(reused * linesPerParagraph)),
       ];
-      if (_lines.length % linesPerParagraph == 1 && _lines.last.isEmpty) {
-        result.last = TextSpan(text: blankLinePlaceholder, style: _baseStyle);
-      }
     }
     _reusableParagraphs = result.length;
     return _paragraphs = result;
   }
 }
+
+typedef _Request = ({
+  String code,
+  String? language,
+  bool allLanguages,
+  Map<String, TextStyle> theme,
+  TextStyle baseStyle,
+});
+
+HighlightedCodeResult _highlight(_Request request) => highlightCode(
+  code: request.code,
+  rawLanguage: request.language,
+  theme: request.theme,
+  baseStyle: request.baseStyle,
+  allLanguages: request.allLanguages,
+);
