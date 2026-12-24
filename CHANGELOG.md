@@ -1,3 +1,11 @@
+## 0.2.0
+
+- **Smoother streaming.** While text is appended to a long block, as in an AI chat reply, new text shows immediately and highlighting catches up shortly after, instead of re-highlighting the whole block for every token. No setup needed.
+- **Line highlighting.** Mark lines in the fence info string (```` ```dart {1,3-5} ````) or with `HighlightedCode(highlightedLines: {1, 3})`.
+- **Translatable texts.** `CodeBlockConfig(labels: CodeBlockLabels(...))` sets the copy button and screen-reader texts.
+- An inline `theme` map that is rebuilt with equal contents no longer causes the code to be highlighted again.
+- **Changed:** screen-reader labels are shorter. The block reads "Code block, dart" (was "Code block in dart"), the button "Copy code" (was "Copy code to clipboard"), and the language label is no longer announced twice. Update widget tests that look for the old labels.
+
 ## 0.1.3
 
 - **Fixed:** 0.1.2 threw `No MaterialLocalizations found` in every app that uses `package:flutter/material.dart`. The package now works in `flutter/material.dart`, `material_ui`, Cupertino, and plain `WidgetsApp` apps, and picks the light or dark theme in each.

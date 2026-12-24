@@ -58,9 +58,22 @@ class _CodeBlockElementBuilder extends MarkdownElementBuilder {
     final codeElement = _findCodeElement(element);
     final rawCode = codeElement?.textContent ?? element.textContent;
     final cleanCode = stripTrailingParserNewline(rawCode);
-    final language = _extractLanguage(codeElement ?? element);
+    // The parser splits the info string at the first space, so both
+    // `dart {1,3}` and `dart{1, 3}` need the two parts put back together.
+    final languageTag = _extractLanguage(codeElement ?? element);
+    final metadata = element.attributes['data-metadata'];
+    final info = '${languageTag ?? ''} ${metadata ?? ''}';
+    final language = languageTag?.split('{').first;
 
-    return HighlightedCode(code: cleanCode, language: language, config: config);
+    return HighlightedCode(
+      code: cleanCode,
+      language: language,
+      highlightedLines: parseHighlightedLines(
+        info,
+        '\n'.allMatches(cleanCode).length + 1,
+      ),
+      config: config,
+    );
   }
 
   md.Element? _findCodeElement(md.Element preElement) {

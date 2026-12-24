@@ -371,9 +371,8 @@ plain text line 2
 
         expect(find.byType(Tooltip), findsOneWidget);
         expect(find.byType(SelectionArea), findsOneWidget);
-        expect(find.bySemanticsLabel('Code block in dart'), findsOneWidget);
-        expect(find.bySemanticsLabel('Code language: dart'), findsOneWidget);
-        expect(find.bySemanticsLabel('Copy code to clipboard'), findsOneWidget);
+        expect(find.bySemanticsLabel('Code block, dart'), findsOneWidget);
+        expect(find.bySemanticsLabel('Copy code'), findsOneWidget);
       },
     );
 

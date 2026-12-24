@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'code_block_labels.dart';
+
 /// Data passed to [CodeBlockConfig.headerBuilder] when building a custom
 /// code block header.
 @immutable
@@ -60,6 +62,7 @@ class CodeBlockConfig {
     this.onCopied,
     this.headerBuilder,
     this.allLanguages = false,
+    this.labels = const CodeBlockLabels(),
   });
 
   /// Whether to show the language label in the header bar when a language is
@@ -82,8 +85,7 @@ class CodeBlockConfig {
   /// custom `Map<String, TextStyle>`).
   ///
   /// When `null`, the package automatically picks [CodeBlockThemes.github] for
-  /// light brightness or [CodeBlockThemes.githubDark] for dark brightness from
-  /// `Theme.of(context).brightness`.
+  /// light apps or [CodeBlockThemes.githubDark] for dark apps.
   final Map<String, TextStyle>? theme;
 
   /// Base text style applied to the code and line numbers.
@@ -115,6 +117,9 @@ class CodeBlockConfig {
   /// default ~28 common languages. Defaults to `false`.
   final bool allLanguages;
 
+  /// Button and screen-reader texts. Defaults to English.
+  final CodeBlockLabels labels;
+
   /// Returns a copy of this config with the specified fields replaced.
   CodeBlockConfig copyWith({
     bool? showLanguageLabel,
@@ -133,6 +138,7 @@ class CodeBlockConfig {
     CodeBlockHeaderBuilder? headerBuilder,
     bool clearHeaderBuilder = false,
     bool? allLanguages,
+    CodeBlockLabels? labels,
   }) {
     return CodeBlockConfig(
       showLanguageLabel: showLanguageLabel ?? this.showLanguageLabel,
@@ -149,6 +155,7 @@ class CodeBlockConfig {
           ? null
           : (headerBuilder ?? this.headerBuilder),
       allLanguages: allLanguages ?? this.allLanguages,
+      labels: labels ?? this.labels,
     );
   }
 
@@ -169,7 +176,8 @@ class CodeBlockConfig {
         other.copiedDuration == copiedDuration &&
         other.onCopied == onCopied &&
         other.headerBuilder == headerBuilder &&
-        other.allLanguages == allLanguages;
+        other.allLanguages == allLanguages &&
+        other.labels == labels;
   }
 
   @override
@@ -186,5 +194,6 @@ class CodeBlockConfig {
     onCopied,
     headerBuilder,
     allLanguages,
+    labels,
   );
 }

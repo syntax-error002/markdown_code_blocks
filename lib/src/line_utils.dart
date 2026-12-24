@@ -125,3 +125,28 @@ List<TextSpan> chunkLineSpans(
   }
   return chunks;
 }
+
+final RegExp _highlightedLinesPattern = RegExp(r'\{([\d,\s-]+)\}');
+
+/// Parses the line ranges of a fence info string such as `dart {1,3-5}`.
+///
+/// Lines outside `1..lineCount` are dropped, so a huge range is harmless.
+Set<int> parseHighlightedLines(String info, int lineCount) {
+  final match = _highlightedLinesPattern.firstMatch(info);
+  if (match == null) {
+    return const <int>{};
+  }
+  final result = <int>{};
+  for (final part in match[1]!.split(',')) {
+    final bounds = part.split('-').map((s) => int.tryParse(s.trim())).toList();
+    final start = bounds.first;
+    final end = bounds.last;
+    if (bounds.length > 2 || start == null || end == null) {
+      continue;
+    }
+    for (var i = start < 1 ? 1 : start; i <= end && i <= lineCount; i++) {
+      result.add(i);
+    }
+  }
+  return result;
+}
