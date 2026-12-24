@@ -1,6 +1,9 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown_code_blocks/markdown_code_blocks.dart';
-import 'package:material_ui/material_ui.dart';
+
+import 'chat_demo.dart';
 
 void main() {
   runApp(const ExampleApp());
@@ -53,6 +56,8 @@ class _ExampleAppState extends State<ExampleApp> {
       showLineNumbers: _showLineNumbers,
       wrapLines: _wrapLines,
       theme: _resolvedSelectedTheme,
+      // Flutter web has no system monospace font, so bundle one.
+      textStyle: const TextStyle(fontFamily: 'RobotoMono'),
       onCopied: _handleCopied,
     );
   }
@@ -65,13 +70,6 @@ class _ExampleAppState extends State<ExampleApp> {
       title: 'markdown_code_blocks Demo',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
-      builder: (context, child) {
-        // Bridge material_ui Theme to flutter_markdown_plus (legacy material.dart).
-        // ignore: deprecated_member_use
-        return MaterialUiCompatibilityBridge(
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
       theme: ThemeData(
         useMaterial3: true,
         colorSchemeSeed: Colors.indigo,
@@ -123,9 +121,11 @@ class _ExampleAppState extends State<ExampleApp> {
                 ),
                 const Divider(height: 1),
                 Expanded(
-                  child: _selectedTab == 0
-                      ? _MarkdownDemoView(config: config)
-                      : _StandaloneDemoView(config: config),
+                  child: switch (_selectedTab) {
+                    0 => ChatDemoView(config: config),
+                    1 => _MarkdownDemoView(config: config),
+                    _ => _StandaloneDemoView(config: config),
+                  },
                 ),
               ],
             ),
@@ -134,6 +134,11 @@ class _ExampleAppState extends State<ExampleApp> {
               onDestinationSelected: (index) =>
                   setState(() => _selectedTab = index),
               destinations: const <NavigationDestination>[
+                NavigationDestination(
+                  icon: Icon(Icons.chat_bubble_outline),
+                  selectedIcon: Icon(Icons.chat_bubble),
+                  label: 'AI chat',
+                ),
                 NavigationDestination(
                   icon: Icon(Icons.article_outlined),
                   selectedIcon: Icon(Icons.article),
@@ -282,7 +287,8 @@ class _StandaloneDemoView extends StatelessWidget {
         const SizedBox(height: 16),
         HighlightedCode(
           language: null,
-          code: 'Plain text block with no language specified.\nLine two keeps monospace formatting.',
+          code:
+              'Plain text block with no language specified.\nLine two keeps monospace formatting.',
           config: config,
         ),
       ],

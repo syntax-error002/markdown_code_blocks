@@ -29,6 +29,7 @@ jobs:
         run: |
           flutter pub get
           (cd example && flutter pub get)
+          (cd compat/material_ui_app && flutter pub get)
 
       - name: Check formatting
         run: dart format --set-exit-if-changed .
@@ -55,6 +56,11 @@ jobs:
             exit 1
           fi
           echo "$OUT"
+
+      - name: Run example and material_ui compatibility tests
+        run: |
+          (cd example && flutter test)
+          (cd compat/material_ui_app && flutter test)
 
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v4
@@ -97,3 +103,26 @@ jobs:
             exit 1
           fi
           python3 -c "import json; d=json.load(open('/tmp/pana.json')); r=d.get('result') or {}; print(f'Pana score: {r.get(\"grantedPoints\")}/{r.get(\"maxPoints\")}')"
+
+  minimum-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        env:
+          GIT_DEFAULT_HASH: sha256
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch --no-tags --prune --depth=1 origin "${{ github.ref }}"
+          git checkout --detach FETCH_HEAD
+
+      - name: Set up the oldest supported Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.35.0
+          cache: true
+
+      - name: Run tests
+        run: |
+          flutter pub get --no-example
+          flutter test

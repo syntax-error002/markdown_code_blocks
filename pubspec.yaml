@@ -1,8 +1,8 @@
 name: markdown_code_blocks
 description: >-
-  Drop-in syntax-highlighted fenced code blocks for flutter_markdown_plus with
-  themes, copy button, line numbers, and a standalone HighlightedCode widget.
-version: 0.1.2
+  Syntax-highlighted code blocks for flutter_markdown_plus, gpt_markdown, and
+  plain Flutter. Smooth AI chat streaming, copy button, line numbers, and diffs.
+version: 0.2.0
 repository: https://github.com/syntax-error002/markdown_code_blocks
 issue_tracker: https://github.com/syntax-error002/markdown_code_blocks/issues
 topics:
@@ -13,14 +13,16 @@ topics:
   - flutter
 
 screenshots:
+  - description: "A simulated chat reply streaming into a highlighted code block"
+    path: screenshots/streaming.gif
   - description: "GitHub light theme with line numbers and copy button"
     path: screenshots/github_light.png
   - description: "GitHub dark theme with line numbers and copy button"
     path: screenshots/github_dark.png
 
 environment:
-  sdk: ">=3.13.0 <4.0.0"
-  flutter: ">=3.47.0"
+  sdk: ">=3.9.0 <4.0.0"
+  flutter: ">=3.35.0"
 
 platforms:
   android:
@@ -35,7 +37,6 @@ dependencies:
     sdk: flutter
   flutter_markdown_plus: ^1.0.12
   markdown: ^7.3.1
-  material_ui: ^1.12.0
   re_highlight: ^0.0.3
 
 dev_dependencies:

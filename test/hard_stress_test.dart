@@ -1,9 +1,10 @@
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_code_blocks/markdown_code_blocks.dart';
 import 'package:markdown_code_blocks/src/language_registry.dart';
-import 'package:material_ui/material_ui.dart';
 
 void main() {
   group('Hard adversarial & layout stress tests', () {
@@ -118,12 +119,6 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
-            builder: (context, child) {
-              // ignore: deprecated_member_use
-              return MaterialUiCompatibilityBridge(
-                child: child ?? const SizedBox.shrink(),
-              );
-            },
             home: Scaffold(
               body: SelectionArea(
                 child: MarkdownBody(
@@ -159,12 +154,6 @@ void main() {
 ''';
       await tester.pumpWidget(
         MaterialApp(
-          builder: (context, child) {
-            // ignore: deprecated_member_use
-            return MaterialUiCompatibilityBridge(
-              child: child ?? const SizedBox.shrink(),
-            );
-          },
           home: Scaffold(
             body: SingleChildScrollView(
               child: MarkdownBody(
@@ -205,12 +194,6 @@ List<Map<String, int>> check(bool a, bool b) => a && b ? [] : <Map<String, int>>
 ''';
       await tester.pumpWidget(
         MaterialApp(
-          builder: (context, child) {
-            // ignore: deprecated_member_use
-            return MaterialUiCompatibilityBridge(
-              child: child ?? const SizedBox.shrink(),
-            );
-          },
           home: Scaffold(
             body: MarkdownBody(
               data: md,
@@ -296,29 +279,26 @@ List<Map<String, int>> check(bool a, bool b) => a && b ? [] : <Map<String, int>>
       },
     );
 
-    test(
-      'dot-scoped highlight tokens fall back to parent scope in monokai',
-      () {
-        // Python def emits 'title.function_' in re_highlight; monokai only defines 'title'.
-        const base = TextStyle(color: Color(0xFFDDDDDD), fontSize: 13.5);
-        final res = highlightCode(
-          code: 'def greet(name):\n    return name',
-          rawLanguage: 'python',
-          theme: CodeBlockThemes.monokai,
-          baseStyle: base,
-        );
+    test('dot-scoped highlight tokens fall back to parent scope in monokai', () {
+      // Python def emits 'title.function_' in re_highlight; monokai only defines 'title'.
+      const base = TextStyle(color: Color(0xFFDDDDDD), fontSize: 13.5);
+      final res = highlightCode(
+        code: 'def greet(name):\n    return name',
+        rawLanguage: 'python',
+        theme: CodeBlockThemes.monokai,
+        baseStyle: base,
+      );
 
-        final colors = <Color?>{};
-        res.span.visitChildren((span) {
-          if (span is TextSpan && span.text == 'greet') {
-            colors.add(span.style?.color);
-          }
-          return true;
-        });
-        // In monokai, 'title' is 0xffa6e22e (green), NOT fallback 0xffdddddd.
-        expect(colors, contains(CodeBlockThemes.monokai['title']!.color));
-      },
-    );
+      final colors = <Color?>{};
+      res.span.visitChildren((span) {
+        if (span is TextSpan && span.text == 'greet') {
+          colors.add(span.style?.color);
+        }
+        return true;
+      });
+      // In monokai, 'title' is 0xffa6e22e (green), NOT fallback 0xffdddddd.
+      expect(colors, contains(CodeBlockThemes.monokai['title']!.color));
+    });
 
     testWidgets('changing code resets active Copied state immediately', (
       tester,

@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import 'code_block_labels.dart';
+
 /// Data passed to [CodeBlockConfig.headerBuilder] when building a custom
 /// code block header.
 @immutable
@@ -11,6 +13,7 @@ class CodeBlockHeaderData {
     required this.isCopied,
     required this.onCopy,
     required this.theme,
+    this.title,
   });
 
   /// The language label from the code block (or `null` if unspecified).
@@ -27,13 +30,18 @@ class CodeBlockHeaderData {
 
   /// The resolved syntax theme map for this code block.
   final Map<String, TextStyle> theme;
+
+  /// The title of the block, usually a file name.
+  final String? title;
 }
 
 /// Signature for building a custom header widget for a code block.
-typedef CodeBlockHeaderBuilder = Widget Function(
-  BuildContext context,
-  CodeBlockHeaderData data,
-);
+typedef CodeBlockHeaderBuilder =
+    Widget Function(BuildContext context, CodeBlockHeaderData data);
+
+/// Builds extra widgets for the default header, placed before the copy button.
+typedef CodeBlockActionsBuilder =
+    List<Widget> Function(BuildContext context, CodeBlockHeaderData data);
 
 /// Configuration options for rendering fenced code blocks and [HighlightedCode].
 ///
@@ -61,8 +69,11 @@ class CodeBlockConfig {
     this.copiedDuration = const Duration(seconds: 2),
     this.onCopied,
     this.headerBuilder,
+    this.headerActions,
+    this.collapsedLines,
     this.allLanguages = false,
-  });
+    this.labels = const CodeBlockLabels(),
+  }) : assert(collapsedLines == null || collapsedLines > 0);
 
   /// Whether to show the language label in the header bar when a language is
   /// specified. Defaults to `true`.
@@ -84,8 +95,7 @@ class CodeBlockConfig {
   /// custom `Map<String, TextStyle>`).
   ///
   /// When `null`, the package automatically picks [CodeBlockThemes.github] for
-  /// light brightness or [CodeBlockThemes.githubDark] for dark brightness from
-  /// `Theme.of(context).brightness`.
+  /// light apps or [CodeBlockThemes.githubDark] for dark apps.
   final Map<String, TextStyle>? theme;
 
   /// Base text style applied to the code and line numbers.
@@ -113,9 +123,23 @@ class CodeBlockConfig {
   /// Optional builder that overrides the default header bar.
   final CodeBlockHeaderBuilder? headerBuilder;
 
+  /// Adds widgets, such as a run or save button, to the default header.
+  ///
+  /// Ignored when [headerBuilder] is set.
+  final CodeBlockActionsBuilder? headerActions;
+
+  /// Shortens blocks with more lines than this and adds a button that shows
+  /// the rest. The copy button always copies everything.
+  ///
+  /// Defaults to `null`, which never shortens.
+  final int? collapsedLines;
+
   /// Whether to register all ~190 `re_highlight` languages instead of the
   /// default ~28 common languages. Defaults to `false`.
   final bool allLanguages;
+
+  /// Button and screen-reader texts. Defaults to English.
+  final CodeBlockLabels labels;
 
   /// Returns a copy of this config with the specified fields replaced.
   CodeBlockConfig copyWith({
@@ -134,7 +158,12 @@ class CodeBlockConfig {
     bool clearOnCopied = false,
     CodeBlockHeaderBuilder? headerBuilder,
     bool clearHeaderBuilder = false,
+    CodeBlockActionsBuilder? headerActions,
+    bool clearHeaderActions = false,
+    int? collapsedLines,
+    bool clearCollapsedLines = false,
     bool? allLanguages,
+    CodeBlockLabels? labels,
   }) {
     return CodeBlockConfig(
       showLanguageLabel: showLanguageLabel ?? this.showLanguageLabel,
@@ -150,7 +179,14 @@ class CodeBlockConfig {
       headerBuilder: clearHeaderBuilder
           ? null
           : (headerBuilder ?? this.headerBuilder),
+      headerActions: clearHeaderActions
+          ? null
+          : (headerActions ?? this.headerActions),
+      collapsedLines: clearCollapsedLines
+          ? null
+          : (collapsedLines ?? this.collapsedLines),
       allLanguages: allLanguages ?? this.allLanguages,
+      labels: labels ?? this.labels,
     );
   }
 
@@ -171,7 +207,10 @@ class CodeBlockConfig {
         other.copiedDuration == copiedDuration &&
         other.onCopied == onCopied &&
         other.headerBuilder == headerBuilder &&
-        other.allLanguages == allLanguages;
+        other.headerActions == headerActions &&
+        other.collapsedLines == collapsedLines &&
+        other.allLanguages == allLanguages &&
+        other.labels == labels;
   }
 
   @override
@@ -187,6 +226,9 @@ class CodeBlockConfig {
     copiedDuration,
     onCopied,
     headerBuilder,
+    headerActions,
+    collapsedLines,
     allLanguages,
+    labels,
   );
 }

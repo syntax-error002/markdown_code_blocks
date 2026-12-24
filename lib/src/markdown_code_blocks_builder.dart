@@ -4,7 +4,6 @@ import 'package:markdown/markdown.dart' as md;
 
 import 'code_block_config.dart';
 import 'highlighted_code.dart';
-import 'line_utils.dart';
 
 /// Factory for `flutter_markdown_plus` element builders that render fenced
 /// code blocks using [HighlightedCode].
@@ -57,10 +56,15 @@ class _CodeBlockElementBuilder extends MarkdownElementBuilder {
   ) {
     final codeElement = _findCodeElement(element);
     final rawCode = codeElement?.textContent ?? element.textContent;
-    final cleanCode = stripTrailingParserNewline(rawCode);
-    final language = _extractLanguage(codeElement ?? element);
+    // The parser splits the info string at the first space.
+    final tag = _extractLanguage(codeElement ?? element) ?? '';
+    final metadata = element.attributes['data-metadata'] ?? '';
 
-    return HighlightedCode(code: cleanCode, language: language, config: config);
+    return HighlightedCode.fromFence(
+      info: '$tag $metadata',
+      code: rawCode,
+      config: config,
+    );
   }
 
   md.Element? _findCodeElement(md.Element preElement) {

@@ -11,3 +11,6 @@ pubspec.lock
 *.iml
 .idea/
 .vscode/
+compat/**/.dart_tool/
+compat/**/build/
+compat/**/pubspec.lock

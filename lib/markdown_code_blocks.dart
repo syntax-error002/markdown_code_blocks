@@ -3,7 +3,12 @@
 library;
 
 export 'src/code_block_config.dart'
-    show CodeBlockConfig, CodeBlockHeaderBuilder, CodeBlockHeaderData;
+    show
+        CodeBlockActionsBuilder,
+        CodeBlockConfig,
+        CodeBlockHeaderBuilder,
+        CodeBlockHeaderData;
+export 'src/code_block_labels.dart' show CodeBlockLabels;
 export 'src/code_block_themes.dart' show CodeBlockThemes;
 export 'src/highlighted_code.dart' show HighlightedCode;
 export 'src/markdown_code_blocks_builder.dart' show MarkdownCodeBlocks;

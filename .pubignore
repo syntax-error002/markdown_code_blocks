@@ -5,3 +5,4 @@ test/failures/
 .dart_tool/
 example/.dart_tool/
 example/build/
+compat/

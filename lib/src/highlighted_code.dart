@@ -1,13 +1,19 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'code_block_config.dart';
+import 'code_block_labels.dart';
 import 'code_block_themes.dart';
+import 'fence_info.dart';
+import 'incremental_highlight.dart';
 import 'language_registry.dart';
+import 'line_selection.dart';
 import 'line_utils.dart';
+import 'material_compat.dart';
+import 'source_map.dart';
 
 /// A standalone widget that renders syntax-highlighted code with an optional
 /// language label, copy button, line numbers, and horizontal scrolling or
@@ -31,8 +37,38 @@ class HighlightedCode extends StatefulWidget {
     super.key,
     required this.code,
     this.language,
+    this.title,
+    this.firstLineNumber = 1,
+    this.highlightedLines = const <int>{},
     this.config = const CodeBlockConfig(),
   });
+
+  /// Creates a [HighlightedCode] from a Markdown code fence.
+  ///
+  /// [info] is everything after the opening fence, for example
+  /// `dart {1,3-5} title="lib/main.dart" start=10`. Use this to show code
+  /// blocks in Markdown packages other than `flutter_markdown_plus`.
+  factory HighlightedCode.fromFence({
+    Key? key,
+    required String info,
+    required String code,
+    CodeBlockConfig config = const CodeBlockConfig(),
+  }) {
+    final cleanCode = stripTrailingParserNewline(code);
+    final fence = FenceInfo.parse(
+      info,
+      lineCount: '\n'.allMatches(cleanCode).length + 1,
+    );
+    return HighlightedCode(
+      key: key,
+      code: cleanCode,
+      language: fence.language,
+      title: fence.title,
+      firstLineNumber: fence.firstLineNumber,
+      highlightedLines: fence.highlightedLines,
+      config: config,
+    );
+  }
 
   /// The source code text to display and highlight.
   final String code;
@@ -43,6 +79,24 @@ class HighlightedCode extends StatefulWidget {
   /// When `null`, empty, or unknown, the widget falls back to plain text
   /// without throwing.
   final String? language;
+
+  /// Shown in the header instead of the language, usually a file name.
+  ///
+  /// In Markdown: ```` ```dart title="lib/main.dart" ```` or
+  /// ```` ```dart:lib/main.dart ````.
+  final String? title;
+
+  /// The number of the first line when line numbers are shown.
+  ///
+  /// In Markdown: ```` ```dart start=10 ````.
+  final int firstLineNumber;
+
+  /// The lines to emphasize with a background band.
+  ///
+  /// Counted from 1 at the top of the block, whatever [firstLineNumber] is.
+  ///
+  /// In Markdown, set them in the fence info string: ```` ```dart {1,3-5} ````.
+  final Set<int> highlightedLines;
 
   /// Visual and behavioral configuration for this code block.
   final CodeBlockConfig config;
@@ -64,22 +118,19 @@ class _HighlightedCodeState extends State<HighlightedCode> {
   bool _copied = false;
   Timer? _copiedTimer;
 
-  // Cached highlight inputs & outputs to avoid recomputing on unrelated rebuilds.
-  String? _lastCode;
-  String? _lastLanguage;
-  bool? _lastAllLanguages;
-  Map<String, TextStyle>? _lastTheme;
-  TextStyle? _lastBaseStyle;
+  final IncrementalHighlight _highlight = IncrementalHighlight();
+  Timer? _catchUpTimer;
+  bool _catchingUp = false;
+
+  bool _expanded = false;
+
+  List<_LineRow> _rows = const <_LineRow>[];
+  _RowLayout? _rowLayout;
 
   late Map<String, TextStyle> _resolvedTheme;
   late TextStyle _resolvedBaseStyle;
   late Color _backgroundColor;
   late Color _foregroundColor;
-  late HighlightedCodeResult _highlightResult;
-  late List<String> _lines;
-  late String _gutterText;
-  List<TextSpan>? _lineSpans;
-  List<TextSpan>? _chunkedSpans;
 
   @override
   void didChangeDependencies() {
@@ -94,18 +145,23 @@ class _HighlightedCodeState extends State<HighlightedCode> {
       _copiedTimer?.cancel();
       _copied = false;
     }
+    if (!widget.code.startsWith(oldWidget.code)) {
+      // Other code, not the same code growing.
+      _expanded = false;
+    }
     _syncHighlightCache();
   }
 
   @override
   void dispose() {
+    _catchUpTimer?.cancel();
     _copiedTimer?.cancel();
     _horizontalController.dispose();
     super.dispose();
   }
 
   void _syncHighlightCache() {
-    final brightness = Theme.of(context).brightness;
+    final brightness = ambientBrightness(context);
     final theme = CodeBlockThemes.resolve(
       customTheme: widget.config.theme,
       brightness: brightness,
@@ -124,52 +180,65 @@ class _HighlightedCodeState extends State<HighlightedCode> {
         .copyWith(color: foregroundColor)
         .merge(widget.config.textStyle);
 
-    final inputsChanged =
-        _lastCode != widget.code ||
-        _lastLanguage != widget.language ||
-        _lastAllLanguages != widget.config.allLanguages ||
-        !identical(_lastTheme, theme) ||
-        _lastBaseStyle != baseStyle;
-
     _resolvedTheme = theme;
     _resolvedBaseStyle = baseStyle;
     _backgroundColor = backgroundColor;
     _foregroundColor = foregroundColor;
 
-    if (inputsChanged) {
-      _lastCode = widget.code;
-      _lastLanguage = widget.language;
-      _lastAllLanguages = widget.config.allLanguages;
-      _lastTheme = theme;
-      _lastBaseStyle = baseStyle;
-
-      final normalizedCode = normalizeLineEndings(widget.code);
-      _highlightResult = highlightCode(
-        code: normalizedCode,
-        rawLanguage: widget.language,
-        theme: theme,
-        baseStyle: baseStyle,
-        allLanguages: widget.config.allLanguages,
-      );
-      _lines = splitCodeLines(normalizedCode);
-      _gutterText = buildLineNumberGutterText(_lines.length);
-      _lineSpans = null;
-      _chunkedSpans = null;
+    final needsCatchUp = _highlight.update(
+      code: widget.code,
+      language: widget.language,
+      allLanguages: widget.config.allLanguages,
+      theme: theme,
+      baseStyle: baseStyle,
+    );
+    if (needsCatchUp) {
+      _scheduleCatchUp();
+    } else {
+      _catchUpTimer?.cancel();
+      _catchUpTimer = null;
     }
+  }
 
-    if (widget.config.wrapLines &&
-        widget.config.showLineNumbers &&
-        _lineSpans == null) {
-      _lineSpans = splitTextSpanByLines(_highlightResult.span);
+  void _scheduleCatchUp() {
+    if (_catchingUp) {
+      return;
     }
-    if (!widget.config.wrapLines &&
-        _lines.length > 200 &&
-        _chunkedSpans == null) {
-      _lineSpans ??= splitTextSpanByLines(_highlightResult.span);
-      _chunkedSpans = chunkLineSpans(
-        _lineSpans!,
-        baseStyle: _resolvedBaseStyle,
-      );
+    // Not restarted on every update, so a steady stream still catches up.
+    _catchUpTimer ??= Timer(_highlight.catchUpDelay, _catchUp);
+  }
+
+  Future<void> _catchUp() async {
+    _catchUpTimer = null;
+    if (!_highlight.needsBackground) {
+      setState(_highlight.catchUp);
+      return;
+    }
+    _catchingUp = true;
+    await _highlight.catchUpInBackground();
+    _catchingUp = false;
+    if (!mounted) {
+      return;
+    }
+    setState(() {});
+    if (_highlight.isBehind) {
+      _scheduleCatchUp();
+    }
+  }
+
+  void _toggleExpanded() {
+    setState(() => _expanded = !_expanded);
+    if (!_expanded) {
+      // Collapsing from the bottom of a long block would otherwise leave the
+      // reader far below it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Scrollable.ensureVisible(
+            context,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+          );
+        }
+      });
     }
   }
 
@@ -218,26 +287,34 @@ class _HighlightedCodeState extends State<HighlightedCode> {
         : const Color(0xFF1A7F37);
 
     final displayLang = _displayLanguage;
+    final title = widget.title == null ? null : toWellFormed(widget.title!);
+    final headerText =
+        title ?? (widget.config.showLanguageLabel ? displayLang : null);
+    final headerData = CodeBlockHeaderData(
+      language: displayLang,
+      code: widget.code,
+      isCopied: _copied,
+      onCopy: _handleCopy,
+      theme: _resolvedTheme,
+      title: title,
+    );
+    final actions =
+        widget.config.headerActions?.call(context, headerData) ??
+        const <Widget>[];
     final showDefaultHeader =
-        (widget.config.showLanguageLabel && displayLang != null) ||
+        headerText != null ||
+        actions.isNotEmpty ||
         widget.config.showCopyButton;
 
     Widget? header;
     if (widget.config.headerBuilder != null) {
-      header = widget.config.headerBuilder!(
-        context,
-        CodeBlockHeaderData(
-          language: displayLang,
-          code: widget.code,
-          isCopied: _copied,
-          onCopy: _handleCopy,
-          theme: _resolvedTheme,
-        ),
-      );
+      header = widget.config.headerBuilder!(context, headerData);
     } else if (showDefaultHeader) {
       header = _CodeBlockHeader(
-        language: widget.config.showLanguageLabel ? displayLang : null,
+        text: headerText,
+        actions: actions,
         showCopyButton: widget.config.showCopyButton,
+        labels: widget.config.labels,
         copied: _copied,
         onCopy: _handleCopy,
         backgroundColor: headerBgColor,
@@ -262,39 +339,129 @@ class _HighlightedCodeState extends State<HighlightedCode> {
       gutterBorderColor: borderColor,
     );
 
-    final semanticsLabel = displayLang != null
-        ? 'Code block in $displayLang'
-        : 'Code block';
+    final blockLabel = widget.config.labels.codeBlock;
+    final semanticsLabel = <String>[
+      blockLabel,
+      ?title,
+      ?displayLang,
+    ].join(', ');
 
-    return Semantics(
-      explicitChildNodes: true,
-      label: semanticsLabel,
-      child: _StretchIfBoundedWidth(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: widget.config.borderRadius,
-            border: Border.all(color: borderColor),
-          ),
-          child: ClipRRect(
-            borderRadius: widget.config.borderRadius,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                if (header != null) SelectionContainer.disabled(child: header),
-                SelectionArea(
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: codeBody,
+    return MaterialLocalizationsFallback(
+      child: Semantics(
+        explicitChildNodes: true,
+        label: semanticsLabel,
+        child: _StretchIfBoundedWidth(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              borderRadius: widget.config.borderRadius,
+              border: Border.all(color: borderColor),
+            ),
+            child: ClipRRect(
+              borderRadius: widget.config.borderRadius,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (header != null)
+                    SelectionContainer.disabled(child: header),
+                  SelectionArea(
+                    contextMenuBuilder: _buildContextMenu,
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: codeBody,
+                    ),
                   ),
-                ),
-              ],
+                  if (_isCollapsible)
+                    _ExpandButton(
+                      label: _expanded
+                          ? widget.config.labels.showLess
+                          : widget.config.labels.showMore,
+                      expanded: _expanded,
+                      onTap: _toggleExpanded,
+                      backgroundColor: headerBgColor,
+                      borderColor: borderColor,
+                      foregroundColor: mutedColor,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  // The toolbar is built in the app's Overlay, outside this widget's
+  // localizations, so it needs the same fallback.
+  static Widget _buildContextMenu(
+    BuildContext context,
+    SelectableRegionState selectableRegionState,
+  ) {
+    return MaterialLocalizationsFallback(
+      child: AdaptiveTextSelectionToolbar.selectableRegion(
+        selectableRegionState: selectableRegionState,
+      ),
+    );
+  }
+
+  bool get _isCollapsible {
+    final limit = widget.config.collapsedLines;
+    return limit != null && _highlight.lines.length > limit;
+  }
+
+  /// The background of each line that has one, by 1-based line number.
+  Map<int, Color> _lineColors() {
+    final colors = <int, Color>{};
+    if (resolveLanguageAlias(widget.language) == 'diff') {
+      final diff = classifyDiffLines(_highlight.lines);
+      final added =
+          _resolvedTheme['addition']?.backgroundColor ??
+          const Color(0x333FB950);
+      final removed =
+          _resolvedTheme['deletion']?.backgroundColor ??
+          const Color(0x33F85149);
+      for (final line in diff.added) {
+        colors[line] = added;
+      }
+      for (final line in diff.removed) {
+        colors[line] = removed;
+      }
+    }
+    final emphasis = _foregroundColor.withValues(alpha: 0.1);
+    for (final line in widget.highlightedLines) {
+      final below = colors[line];
+      colors[line] = below == null
+          ? emphasis
+          : Color.alphaBlend(emphasis, below);
+    }
+    return colors;
+  }
+
+  /// Builds one row per line, reusing the widgets of lines that did not change
+  /// so that appending to a long block does not rebuild all of it.
+  List<Widget> _buildLineRows({
+    required int count,
+    required Map<int, Color> colors,
+    required _RowLayout layout,
+  }) {
+    final spans = _highlight.lineSpans;
+    final previous = _rowLayout == layout ? _rows : const <_LineRow>[];
+    _rowLayout = layout;
+    return _rows = <_LineRow>[
+      for (var i = 0; i < count; i++)
+        if (i < previous.length &&
+            previous[i].color == colors[i + 1] &&
+            previous[i].span == spans[i])
+          previous[i]
+        else
+          _LineRow(
+            span: spans[i],
+            index: i,
+            color: colors[i + 1],
+            layout: layout,
+          ),
+    ];
   }
 
   Widget _buildCodeBody({
@@ -304,77 +471,75 @@ class _HighlightedCodeState extends State<HighlightedCode> {
     required Color gutterBorderColor,
   }) {
     final gutterStyle = _resolvedBaseStyle.copyWith(color: gutterTextColor);
+    final showLineNumbers = widget.config.showLineNumbers;
+    final wrapLines = widget.config.wrapLines;
+    final firstLineNumber = widget.firstLineNumber;
+    final lineColors = _lineColors();
+    final lines = _highlight.lines;
+    final collapsed = _isCollapsible && !_expanded;
+    final lineCount = collapsed ? widget.config.collapsedLines! : lines.length;
 
-    if (widget.config.wrapLines) {
-      if (!widget.config.showLineNumbers) {
-        return Padding(
-          padding: padding,
-          child: Text.rich(
-            _highlightResult.span,
-            softWrap: true,
-            strutStyle: strutStyle,
-          ),
-        );
-      }
-
-      final lineSpans =
-          _lineSpans ?? splitTextSpanByLines(_highlightResult.span);
-      final digits = lineNumberDigits(lineSpans.length);
-
+    // Wrapped lines vary in height, so anything that has to line up with
+    // them needs one row per line.
+    if (wrapLines && (showLineNumbers || lineColors.isNotEmpty)) {
+      final digits = lineNumberDigits(firstLineNumber + lineCount - 1);
       return Padding(
-        padding: padding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            for (var i = 0; i < lineSpans.length; i++)
-              _TwoSlotRow(
-                leading: SelectionContainer.disabled(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 14),
-                    child: Text(
-                      formatLineNumber(i + 1, digits),
-                      style: gutterStyle,
-                      strutStyle: strutStyle,
-                    ),
-                  ),
-                ),
-                trailing: Text.rich(
-                  lineSpans[i],
-                  softWrap: true,
-                  strutStyle: strutStyle,
-                ),
+        padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
+        child: LineSelectionContainer(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: _buildLineRows(
+              count: lineCount,
+              colors: lineColors,
+              layout: (
+                padding: padding,
+                strutStyle: strutStyle,
+                gutterStyle: showLineNumbers ? gutterStyle : null,
+                firstLineNumber: firstLineNumber,
+                digits: digits,
               ),
-          ],
+            ),
+          ),
         ),
       );
     }
 
-    // Horizontal scrolling (default).
-    final Widget codeWidget;
-    if (_chunkedSpans != null) {
-      codeWidget = Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          for (final chunk in _chunkedSpans!)
-            Text.rich(chunk, softWrap: false, strutStyle: strutStyle),
-        ],
-      );
-    } else {
-      codeWidget = Text.rich(
-        _highlightResult.span,
-        softWrap: false,
-        strutStyle: strutStyle,
-      );
+    final paragraphs = collapsed
+        ? _highlight.firstLines(lineCount)
+        : _highlight.paragraphs;
+    final codeWidget = paragraphs.length == 1
+        ? Text.rich(
+            paragraphs.single,
+            softWrap: wrapLines,
+            strutStyle: strutStyle,
+          )
+        : LineSelectionContainer(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                for (final paragraph in paragraphs)
+                  Text.rich(
+                    paragraph,
+                    softWrap: wrapLines,
+                    strutStyle: strutStyle,
+                  ),
+              ],
+            ),
+          );
+
+    if (wrapLines) {
+      return Padding(padding: padding, child: codeWidget);
     }
 
+    // Horizontal scrolling (default).
     final codeScrollView = Scrollbar(
       controller: _horizontalController,
       child: SingleChildScrollView(
         controller: _horizontalController,
         scrollDirection: Axis.horizontal,
-        padding: widget.config.showLineNumbers
+        padding: showLineNumbers
             ? EdgeInsets.only(
                 left: 12,
                 right: padding.right,
@@ -386,39 +551,161 @@ class _HighlightedCodeState extends State<HighlightedCode> {
       ),
     );
 
-    if (!widget.config.showLineNumbers) {
-      return codeScrollView;
+    Widget withBands(Widget child) {
+      if (lineColors.isEmpty) {
+        return child;
+      }
+      return CustomPaint(
+        painter: _LineBandPainter(
+          colors: lineColors,
+          lineCount: lineCount,
+          top: padding.top,
+          bottom: padding.bottom,
+        ),
+        child: child,
+      );
     }
 
-    return _TwoSlotRow(
-      leading: SelectionContainer.disabled(
-        child: Container(
-          padding: EdgeInsets.only(
-            left: padding.left,
-            right: 12,
-            top: padding.top,
-            bottom: padding.bottom,
-          ),
-          decoration: BoxDecoration(
-            border: Border(right: BorderSide(color: gutterBorderColor)),
-          ),
-          child: Text(
-            _gutterText,
-            style: gutterStyle,
-            strutStyle: strutStyle,
-            textAlign: TextAlign.right,
+    if (!showLineNumbers) {
+      return withBands(codeScrollView);
+    }
+
+    return withBands(
+      _TwoSlotRow(
+        leading: SelectionContainer.disabled(
+          child: Container(
+            padding: EdgeInsets.only(
+              left: padding.left,
+              right: 12,
+              top: padding.top,
+              bottom: padding.bottom,
+            ),
+            decoration: BoxDecoration(
+              border: Border(right: BorderSide(color: gutterBorderColor)),
+            ),
+            child: Text(
+              buildLineNumberGutterText(lineCount, first: firstLineNumber),
+              style: gutterStyle,
+              strutStyle: strutStyle,
+              textAlign: TextAlign.right,
+            ),
           ),
         ),
+        trailing: codeScrollView,
       ),
-      trailing: codeScrollView,
     );
   }
 }
 
+/// What all rows of a wrapped block have in common.
+typedef _RowLayout = ({
+  EdgeInsets padding,
+  StrutStyle strutStyle,
+  TextStyle? gutterStyle,
+  int firstLineNumber,
+  int digits,
+});
+
+/// One line of a wrapped block, with its number and background.
+class _LineRow extends StatelessWidget {
+  const _LineRow({
+    required this.span,
+    required this.index,
+    required this.color,
+    required this.layout,
+  });
+
+  final TextSpan span;
+  final int index;
+  final Color? color;
+  final _RowLayout layout;
+
+  @override
+  Widget build(BuildContext context) {
+    final gutterStyle = layout.gutterStyle;
+    return ColoredBox(
+      color: color ?? const Color(0x00000000),
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: layout.padding.left,
+          right: layout.padding.right,
+        ),
+        child: _TwoSlotRow(
+          leading: gutterStyle == null
+              ? const SizedBox.shrink()
+              : SelectionContainer.disabled(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 14),
+                    child: Text(
+                      formatLineNumber(
+                        layout.firstLineNumber + index,
+                        layout.digits,
+                      ),
+                      style: gutterStyle,
+                      strutStyle: layout.strutStyle,
+                    ),
+                  ),
+                ),
+          trailing: Text.rich(
+            span.toPlainText().isEmpty
+                ? TextSpan(text: blankLinePlaceholder, style: span.style)
+                : span,
+            softWrap: true,
+            strutStyle: layout.strutStyle,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Paints a full-width band behind each line in [colors]. All lines have the same
+/// height because the code does not wrap and uses a forced strut.
+class _LineBandPainter extends CustomPainter {
+  const _LineBandPainter({
+    required this.colors,
+    required this.lineCount,
+    required this.top,
+    required this.bottom,
+  });
+
+  final Map<int, Color> colors;
+  final int lineCount;
+  final double top;
+  final double bottom;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final lineHeight = (size.height - top - bottom) / lineCount;
+    for (final MapEntry(key: line, value: color) in colors.entries) {
+      if (line >= 1 && line <= lineCount) {
+        canvas.drawRect(
+          Rect.fromLTWH(
+            0,
+            top + (line - 1) * lineHeight,
+            size.width,
+            lineHeight,
+          ),
+          Paint()..color = color,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LineBandPainter oldDelegate) =>
+      !mapEquals(oldDelegate.colors, colors) ||
+      oldDelegate.lineCount != lineCount ||
+      oldDelegate.top != top ||
+      oldDelegate.bottom != bottom;
+}
+
 class _CodeBlockHeader extends StatelessWidget {
   const _CodeBlockHeader({
-    required this.language,
+    required this.text,
+    required this.actions,
     required this.showCopyButton,
+    required this.labels,
     required this.copied,
     required this.onCopy,
     required this.backgroundColor,
@@ -427,8 +714,10 @@ class _CodeBlockHeader extends StatelessWidget {
     required this.successColor,
   });
 
-  final String? language;
+  final String? text;
+  final List<Widget> actions;
   final bool showCopyButton;
+  final CodeBlockLabels labels;
   final bool copied;
   final VoidCallback onCopy;
   final Color backgroundColor;
@@ -439,34 +728,29 @@ class _CodeBlockHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final copyColor = copied ? successColor : foregroundColor;
-    final copyLabel = copied ? 'Copied' : 'Copy';
+    final copyLabel = copied ? labels.copied : labels.copy;
 
-    final leading = language != null
-        ? Semantics(
-            label: 'Code language: $language',
-            excludeSemantics: true,
-            child: Text(
-              language!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: foregroundColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.4,
-              ),
+    final leading = text != null
+        ? Text(
+            text!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: foregroundColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
             ),
           )
         : const SizedBox.shrink();
 
-    final trailing = showCopyButton
+    final copyButton = showCopyButton
         ? Semantics(
             button: true,
-            label: copied
-                ? 'Copied code to clipboard'
-                : 'Copy code to clipboard',
+            label: copyLabel,
             child: Tooltip(
-              message: copied ? 'Copied' : 'Copy code',
+              message: copyLabel,
+              excludeFromSemantics: true,
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(
@@ -490,12 +774,14 @@ class _CodeBlockHeader extends StatelessWidget {
                           ),
                           if (copied) ...<Widget>[
                             const SizedBox(width: 6),
-                            Text(
-                              copyLabel,
-                              style: TextStyle(
-                                color: copyColor,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                            ExcludeSemantics(
+                              child: Text(
+                                copyLabel,
+                                style: TextStyle(
+                                  color: copyColor,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
@@ -509,6 +795,16 @@ class _CodeBlockHeader extends StatelessWidget {
           )
         : const SizedBox.shrink();
 
+    final trailing = actions.isEmpty
+        ? copyButton
+        : IconTheme.merge(
+            data: IconThemeData(color: foregroundColor, size: 16),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[...actions, copyButton],
+            ),
+          );
+
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.only(left: 16, right: 4),
@@ -521,6 +817,58 @@ class _CodeBlockHeader extends StatelessWidget {
         centerVertically: true,
         leading: leading,
         trailing: trailing,
+      ),
+    );
+  }
+}
+
+class _ExpandButton extends StatelessWidget {
+  const _ExpandButton({
+    required this.label,
+    required this.expanded,
+    required this.onTap,
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.foregroundColor,
+  });
+
+  final String label;
+  final bool expanded;
+  final VoidCallback onTap;
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color foregroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      expanded: expanded,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          border: Border(top: BorderSide(color: borderColor)),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: Center(
+                heightFactor: 1,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: foregroundColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
