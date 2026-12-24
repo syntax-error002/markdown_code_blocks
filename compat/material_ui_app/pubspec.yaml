@@ -1,0 +1,22 @@
+name: material_ui_app
+description: Compatibility tests for apps built on material_ui.
+publish_to: none
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_markdown_plus: ^1.0.12
+  markdown_code_blocks:
+    path: ../..
+  material_ui: ^1.12.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

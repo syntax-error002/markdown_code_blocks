@@ -4,7 +4,7 @@ Thank you for your interest in contributing to `markdown_code_blocks`!
 
 ## Development Setup
 
-1. Install the latest stable Flutter SDK (`>=3.24.0`, Dart `>=3.5.0`).
+1. Install the latest stable Flutter SDK (the package supports Flutter 3.35 and later).
 2. Clone the repository and fetch dependencies:
 
 ```bash
@@ -17,11 +17,13 @@ flutter pub get
 dart format --set-exit-if-changed .
 flutter analyze
 flutter test --coverage
+(cd compat/material_ui_app && flutter test)
 dart pub publish --dry-run
 ```
 
 ## Guidelines
 
+- Import Material widgets through `lib/src/material_compat.dart` only. Apps use either `flutter/material.dart` or `material_ui`, and both must keep working.
 - Follow strict Dart analysis rules (`strict-casts`, `strict-inference`, `strict-raw-types`, and `flutter_lints`).
 - Keep the package WASM-ready and 6-platform compatible: never import `dart:io`, `dart:html`, or `dart:isolate`.
 - Document all public APIs with dartdoc comments and runnable examples where helpful.

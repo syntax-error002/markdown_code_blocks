@@ -1,3 +1,10 @@
+## 0.1.3
+
+- **Fixed:** 0.1.2 threw `No MaterialLocalizations found` in every app that uses `package:flutter/material.dart`. The package now works in `flutter/material.dart`, `material_ui`, Cupertino, and plain `WidgetsApp` apps, and picks the light or dark theme in each.
+- **Fixed:** text selected across lines lost its line breaks when copied, in blocks with `wrapLines` and `showLineNumbers` both on and in blocks over 200 lines. The copy button was not affected.
+- Lowered the minimum SDK from Flutter 3.47 to Flutter 3.35 (Dart 3.9), the oldest that the `markdown` dependency supports.
+- Removed the `material_ui` dependency.
+
 ## 0.1.2
 
 - Migrated from deprecated `package:flutter/material.dart` to `package:material_ui/material_ui.dart` for Flutter 3.50+ and `160/160` static analysis compatibility.

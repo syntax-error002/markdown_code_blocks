@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'code_block_config.dart';
 import 'code_block_themes.dart';
 import 'language_registry.dart';
+import 'line_selection.dart';
 import 'line_utils.dart';
+import 'material_compat.dart';
 
 /// A standalone widget that renders syntax-highlighted code with an optional
 /// language label, copy button, line numbers, and horizontal scrolling or
@@ -105,7 +106,7 @@ class _HighlightedCodeState extends State<HighlightedCode> {
   }
 
   void _syncHighlightCache() {
-    final brightness = Theme.of(context).brightness;
+    final brightness = ambientBrightness(context);
     final theme = CodeBlockThemes.resolve(
       customTheme: widget.config.theme,
       brightness: brightness,
@@ -266,33 +267,50 @@ class _HighlightedCodeState extends State<HighlightedCode> {
         ? 'Code block in $displayLang'
         : 'Code block';
 
-    return Semantics(
-      explicitChildNodes: true,
-      label: semanticsLabel,
-      child: _StretchIfBoundedWidth(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: widget.config.borderRadius,
-            border: Border.all(color: borderColor),
-          ),
-          child: ClipRRect(
-            borderRadius: widget.config.borderRadius,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                if (header != null) SelectionContainer.disabled(child: header),
-                SelectionArea(
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: codeBody,
+    return MaterialLocalizationsFallback(
+      child: Semantics(
+        explicitChildNodes: true,
+        label: semanticsLabel,
+        child: _StretchIfBoundedWidth(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              borderRadius: widget.config.borderRadius,
+              border: Border.all(color: borderColor),
+            ),
+            child: ClipRRect(
+              borderRadius: widget.config.borderRadius,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (header != null)
+                    SelectionContainer.disabled(child: header),
+                  SelectionArea(
+                    contextMenuBuilder: _buildContextMenu,
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: codeBody,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  // The toolbar is built in the app's Overlay, outside this widget's
+  // localizations, so it needs the same fallback.
+  static Widget _buildContextMenu(
+    BuildContext context,
+    SelectableRegionState selectableRegionState,
+  ) {
+    return MaterialLocalizationsFallback(
+      child: AdaptiveTextSelectionToolbar.selectableRegion(
+        selectableRegionState: selectableRegionState,
       ),
     );
   }
@@ -323,29 +341,36 @@ class _HighlightedCodeState extends State<HighlightedCode> {
 
       return Padding(
         padding: padding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            for (var i = 0; i < lineSpans.length; i++)
-              _TwoSlotRow(
-                leading: SelectionContainer.disabled(
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 14),
-                    child: Text(
-                      formatLineNumber(i + 1, digits),
-                      style: gutterStyle,
-                      strutStyle: strutStyle,
+        child: LineSelectionContainer(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              for (var i = 0; i < lineSpans.length; i++)
+                _TwoSlotRow(
+                  leading: SelectionContainer.disabled(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 14),
+                      child: Text(
+                        formatLineNumber(i + 1, digits),
+                        style: gutterStyle,
+                        strutStyle: strutStyle,
+                      ),
                     ),
                   ),
+                  trailing: Text.rich(
+                    _lines[i].isEmpty
+                        ? TextSpan(
+                            text: blankLinePlaceholder,
+                            style: _resolvedBaseStyle,
+                          )
+                        : lineSpans[i],
+                    softWrap: true,
+                    strutStyle: strutStyle,
+                  ),
                 ),
-                trailing: Text.rich(
-                  lineSpans[i],
-                  softWrap: true,
-                  strutStyle: strutStyle,
-                ),
-              ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -353,13 +378,15 @@ class _HighlightedCodeState extends State<HighlightedCode> {
     // Horizontal scrolling (default).
     final Widget codeWidget;
     if (_chunkedSpans != null) {
-      codeWidget = Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          for (final chunk in _chunkedSpans!)
-            Text.rich(chunk, softWrap: false, strutStyle: strutStyle),
-        ],
+      codeWidget = LineSelectionContainer(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            for (final chunk in _chunkedSpans!)
+              Text.rich(chunk, softWrap: false, strutStyle: strutStyle),
+          ],
+        ),
       );
     } else {
       codeWidget = Text.rich(

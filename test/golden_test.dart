@@ -1,8 +1,9 @@
 import 'dart:typed_data';
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_code_blocks/markdown_code_blocks.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// Allows minor cross-platform font/anti-aliasing rasterization differences
 /// (~2% between Windows and Linux CI) while still catching layout, color, or
