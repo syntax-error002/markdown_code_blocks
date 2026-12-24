@@ -29,3 +29,18 @@ dart pub publish --dry-run
 - Document all public APIs with dartdoc comments and runnable examples where helpful.
 - Add unit, widget, and/or golden tests for any new feature or bug fix.
 - Update `CHANGELOG.md` under an unreleased or versioned section when making user-facing changes.
+
+## Releasing
+
+Maintainers only. Publishing from GitHub Actions must be enabled once on the package's Admin tab on pub.dev, with the tag pattern `v{{version}}`.
+
+1. Merge a pull request that sets the new `version` in `pubspec.yaml` and describes it in `CHANGELOG.md`.
+2. Tag the merged commit and push the tag:
+
+```bash
+git checkout main && git pull
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+`.github/workflows/publish.yaml` then checks the tag, runs CI, and publishes. A published version cannot be deleted.
